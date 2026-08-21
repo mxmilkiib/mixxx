@@ -44,7 +44,7 @@ WWaveformViewer::WWaveformViewer(
 }
 
 WWaveformViewer::~WWaveformViewer() {
-    //qDebug() << "~WWaveformViewer";
+    // qDebug() << "~WWaveformViewer";
 }
 
 void WWaveformViewer::setup(const QDomNode& node, const SkinContext& context) {
@@ -137,7 +137,7 @@ void WWaveformViewer::mouseMoveEvent(QMouseEvent* event) {
         // Adjusts for one-to-one movement.
         double audioSamplePerPixel = m_pWaveformWidget->getAudioSamplePerPixel();
         double targetPosition = -1.0 * eventPosValue * audioSamplePerPixel * 2;
-        //qDebug() << "Target:" << targetPosition;
+        // qDebug() << "Target:" << targetPosition;
         m_pScratchPosition->set(targetPosition);
     } else if (m_bBending) {
         QPoint diff = event->pos() - m_mouseAnchor;
@@ -191,9 +191,14 @@ void WWaveformViewer::mouseReleaseEvent(QMouseEvent* /*event*/) {
 
 void WWaveformViewer::wheelEvent(QWheelEvent* event) {
     if (m_pWaveformWidget) {
-        if (event->angleDelta().y() > 0) {
+        const bool invert = m_pConfig->getValue(
+                ConfigKey(QStringLiteral("[Waveform]"),
+                        QStringLiteral("invert_zoom_direction")),
+                false);
+        const int delta = invert ? -event->angleDelta().y() : event->angleDelta().y();
+        if (delta > 0) {
             onZoomChange(m_pWaveformWidget->getZoom() / 1.05);
-        } else if (event->angleDelta().y() < 0) {
+        } else if (delta < 0) {
             onZoomChange(m_pWaveformWidget->getZoom() * 1.05);
         }
     }
@@ -244,7 +249,7 @@ void WWaveformViewer::slotLoadingTrack(TrackPointer, TrackPointer) {
 }
 
 void WWaveformViewer::onZoomChange(double zoom) {
-    //qDebug() << "WaveformWidgetRenderer::onZoomChange" << this << zoom;
+    // qDebug() << "WaveformWidgetRenderer::onZoomChange" << this << zoom;
     setZoom(zoom);
     // notify back the factory to sync zoom if needed
     WaveformWidgetFactory::instance()->notifyZoomChange(this);
