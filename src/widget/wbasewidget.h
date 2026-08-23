@@ -23,7 +23,8 @@ class WBaseWidget {
         Right,
         Middle,
         Back,
-        Forward
+        Forward,
+        Wheel
     };
 
     virtual void Init();
@@ -84,6 +85,7 @@ class WBaseWidget {
     double getControlParameterMiddle() const;
     double getControlParameterBack() const;
     double getControlParameterForward() const;
+    double getControlParameterWheel() const;
     double getControlParameterDisplay() const;
 
     QString shortcutHints() const {
@@ -148,6 +150,7 @@ class WBaseWidget {
     void setControlParameterBackUp(double v);
     void setControlParameterForwardDown(double v);
     void setControlParameterForwardUp(double v);
+    void setControlParameterWheel(double v);
 
     // Tooltip handling. We support "debug tooltips" which are basically a way
     // to expose debug information about widgets via the tooltip. To enable
@@ -163,6 +166,7 @@ class WBaseWidget {
     std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_middleConnections;
     std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_backConnections;
     std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_forwardConnections;
+    std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_wheelConnections;
 
     std::vector<std::unique_ptr<ControlWidgetPropertyConnection>> m_propertyConnections;
 

@@ -2486,6 +2486,11 @@ void LegacySkinParser::setupConnections(const QDomNode& node, WBaseWidget* pWidg
             bool nodeValue;
             Qt::MouseButton state = parseButtonState(con, *m_pContext);
 
+            QString buttonStateString;
+            const bool isWheelConnection =
+                    m_pContext->hasNodeSelectString(con, "ButtonState", &buttonStateString) &&
+                    buttonStateString.contains("Wheel", Qt::CaseInsensitive);
+
             bool directionOptionSet = false;
             int directionOption = ControlParameterWidgetConnection::DIR_FROM_AND_TO_WIDGET;
             if (m_pContext->hasNodeSelectBool(
@@ -2551,41 +2556,46 @@ void LegacySkinParser::setupConnections(const QDomNode& node, WBaseWidget* pWidg
                             static_cast<ControlParameterWidgetConnection::
                                             EmitOption>(emitOption));
 
-            switch (state) {
-            case Qt::NoButton:
-                if (directionOption & ControlParameterWidgetConnection::DIR_TO_WIDGET) {
-                    pWidget->addAndSetDisplayConnection(std::move(pConnection),
-                            WBaseWidget::ConnectionSide::None);
-                } else {
-                    pWidget->addConnection(std::move(pConnection),
-                            WBaseWidget::ConnectionSide::None);
+            if (isWheelConnection) {
+                pWidget->addConnection(std::move(pConnection),
+                        WBaseWidget::ConnectionSide::Wheel);
+            } else {
+                switch (state) {
+                case Qt::NoButton:
+                    if (directionOption & ControlParameterWidgetConnection::DIR_TO_WIDGET) {
+                        pWidget->addAndSetDisplayConnection(std::move(pConnection),
+                                WBaseWidget::ConnectionSide::None);
+                    } else {
+                        pWidget->addConnection(std::move(pConnection),
+                                WBaseWidget::ConnectionSide::None);
+                    }
+                    break;
+                case Qt::LeftButton:
+                    if (directionOption & ControlParameterWidgetConnection::DIR_TO_WIDGET) {
+                        pWidget->addAndSetDisplayConnection(std::move(pConnection),
+                                WBaseWidget::ConnectionSide::Left);
+                    } else {
+                        pWidget->addConnection(std::move(pConnection),
+                                WBaseWidget::ConnectionSide::Left);
+                    }
+                    break;
+                case Qt::RightButton:
+                    pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Right);
+                    break;
+                case Qt::MiddleButton:
+                    pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Middle);
+                    break;
+                case Qt::BackButton:
+                    pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Back);
+                    break;
+                case Qt::ForwardButton:
+                    pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Forward);
+                    break;
+                default:
+                    // can't happen. Nothing else is returned by parseButtonState();
+                    DEBUG_ASSERT(false);
+                    break;
                 }
-                break;
-            case Qt::LeftButton:
-                if (directionOption & ControlParameterWidgetConnection::DIR_TO_WIDGET) {
-                    pWidget->addAndSetDisplayConnection(std::move(pConnection),
-                            WBaseWidget::ConnectionSide::Left);
-                } else {
-                    pWidget->addConnection(std::move(pConnection),
-                            WBaseWidget::ConnectionSide::Left);
-                }
-                break;
-            case Qt::RightButton:
-                pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Right);
-                break;
-            case Qt::MiddleButton:
-                pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Middle);
-                break;
-            case Qt::BackButton:
-                pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Back);
-                break;
-            case Qt::ForwardButton:
-                pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Forward);
-                break;
-            default:
-                // can't happen. Nothing else is returned by parseButtonState();
-                DEBUG_ASSERT(false);
-                break;
             }
 
             // Add keyboard shortcuts to tooltip.

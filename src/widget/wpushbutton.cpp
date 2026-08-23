@@ -5,6 +5,7 @@
 #include <QPaintEvent>
 #include <QStyleOption>
 #include <QStylePainter>
+#include <QWheelEvent>
 #include <QtDebug>
 
 #include "control/controlbehavior.h"
@@ -560,6 +561,16 @@ void WPushButton::mouseReleaseEvent(QMouseEvent * e) {
         setControlParameterLeftUp(emitValue);
         restyleAndRepaint();
     }
+}
+
+void WPushButton::wheelEvent(QWheelEvent* e) {
+    if (m_wheelConnections.empty()) {
+        return;
+    }
+    // Emit 1.0 for scroll up, 0.0 for scroll down
+    const double value = e->angleDelta().y() > 0 ? 1.0 : 0.0;
+    setControlParameterWheel(value);
+    e->accept();
 }
 
 void WPushButton::fillDebugTooltip(QStringList* debug) {

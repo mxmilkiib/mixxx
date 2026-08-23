@@ -41,6 +41,9 @@ void WBaseWidget::addConnection(
     case ConnectionSide::Forward:
         m_forwardConnections.push_back(std::move(pConnection));
         break;
+    case ConnectionSide::Wheel:
+        m_wheelConnections.push_back(std::move(pConnection));
+        break;
     }
 }
 
@@ -97,6 +100,13 @@ double WBaseWidget::getControlParameterBack() const {
 double WBaseWidget::getControlParameterForward() const {
     if (!m_forwardConnections.empty()) {
         return m_forwardConnections.at(0)->getControlParameter();
+    }
+    return 0.0;
+}
+
+double WBaseWidget::getControlParameterWheel() const {
+    if (!m_wheelConnections.empty()) {
+        return m_wheelConnections.at(0)->getControlParameter();
     }
     return 0.0;
 }
@@ -206,6 +216,12 @@ void WBaseWidget::setControlParameterForwardUp(double v) {
     }
 }
 
+void WBaseWidget::setControlParameterWheel(double v) {
+    for (const auto& pControlConnection : std::as_const(m_wheelConnections)) {
+        pControlConnection->setControlParameter(v);
+    }
+}
+
 void WBaseWidget::updateBaseTooltipOptShortcuts() {
     QString tooltip;
     if (!m_showOnlyKeyboardShortcuts) {
@@ -275,6 +291,9 @@ void WBaseWidget::fillDebugTooltip(QStringList* debug) {
     }
     for (const auto& pControlConnection : m_forwardConnections) {
         *debug << QStringLiteral("ForwardConnection: %1").arg(pControlConnection->toDebugString());
+    }
+    for (const auto& pControlConnection : m_wheelConnections) {
+        *debug << QStringLiteral("WheelConnection: %1").arg(pControlConnection->toDebugString());
     }
     for (const auto& pControlConnection : m_connections) {
         *debug << QStringLiteral("Connection: %1").arg(pControlConnection->toDebugString());
