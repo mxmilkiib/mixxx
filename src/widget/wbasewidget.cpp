@@ -32,6 +32,15 @@ void WBaseWidget::addConnection(
     case ConnectionSide::Right:
         m_rightConnections.push_back(std::move(pConnection));
         break;
+    case ConnectionSide::Middle:
+        m_middleConnections.push_back(std::move(pConnection));
+        break;
+    case ConnectionSide::Back:
+        m_backConnections.push_back(std::move(pConnection));
+        break;
+    case ConnectionSide::Forward:
+        m_forwardConnections.push_back(std::move(pConnection));
+        break;
     }
 }
 
@@ -67,6 +76,27 @@ double WBaseWidget::getControlParameterLeft() const {
 double WBaseWidget::getControlParameterRight() const {
     if (!m_rightConnections.empty()) {
         return m_rightConnections.at(0)->getControlParameter();
+    }
+    return 0.0;
+}
+
+double WBaseWidget::getControlParameterMiddle() const {
+    if (!m_middleConnections.empty()) {
+        return m_middleConnections.at(0)->getControlParameter();
+    }
+    return 0.0;
+}
+
+double WBaseWidget::getControlParameterBack() const {
+    if (!m_backConnections.empty()) {
+        return m_backConnections.at(0)->getControlParameter();
+    }
+    return 0.0;
+}
+
+double WBaseWidget::getControlParameterForward() const {
+    if (!m_forwardConnections.empty()) {
+        return m_forwardConnections.at(0)->getControlParameter();
     }
     return 0.0;
 }
@@ -140,6 +170,42 @@ void WBaseWidget::setControlParameterRightUp(double v) {
     }
 }
 
+void WBaseWidget::setControlParameterMiddleDown(double v) {
+    for (const auto& pControlConnection : std::as_const(m_middleConnections)) {
+        pControlConnection->setControlParameterDown(v);
+    }
+}
+
+void WBaseWidget::setControlParameterMiddleUp(double v) {
+    for (const auto& pControlConnection : std::as_const(m_middleConnections)) {
+        pControlConnection->setControlParameterUp(v);
+    }
+}
+
+void WBaseWidget::setControlParameterBackDown(double v) {
+    for (const auto& pControlConnection : std::as_const(m_backConnections)) {
+        pControlConnection->setControlParameterDown(v);
+    }
+}
+
+void WBaseWidget::setControlParameterBackUp(double v) {
+    for (const auto& pControlConnection : std::as_const(m_backConnections)) {
+        pControlConnection->setControlParameterUp(v);
+    }
+}
+
+void WBaseWidget::setControlParameterForwardDown(double v) {
+    for (const auto& pControlConnection : std::as_const(m_forwardConnections)) {
+        pControlConnection->setControlParameterDown(v);
+    }
+}
+
+void WBaseWidget::setControlParameterForwardUp(double v) {
+    for (const auto& pControlConnection : std::as_const(m_forwardConnections)) {
+        pControlConnection->setControlParameterUp(v);
+    }
+}
+
 void WBaseWidget::updateBaseTooltipOptShortcuts() {
     QString tooltip;
     if (!m_showOnlyKeyboardShortcuts) {
@@ -200,6 +266,15 @@ void WBaseWidget::fillDebugTooltip(QStringList* debug) {
     }
     for (const auto& pControlConnection : m_rightConnections) {
         *debug << QStringLiteral("RightConnection: %1").arg(pControlConnection->toDebugString());
+    }
+    for (const auto& pControlConnection : m_middleConnections) {
+        *debug << QStringLiteral("MiddleConnection: %1").arg(pControlConnection->toDebugString());
+    }
+    for (const auto& pControlConnection : m_backConnections) {
+        *debug << QStringLiteral("BackConnection: %1").arg(pControlConnection->toDebugString());
+    }
+    for (const auto& pControlConnection : m_forwardConnections) {
+        *debug << QStringLiteral("ForwardConnection: %1").arg(pControlConnection->toDebugString());
     }
     for (const auto& pControlConnection : m_connections) {
         *debug << QStringLiteral("Connection: %1").arg(pControlConnection->toDebugString());

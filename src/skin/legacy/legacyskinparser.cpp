@@ -328,6 +328,12 @@ Qt::MouseButton LegacySkinParser::parseButtonState(const QDomNode& node,
             return Qt::LeftButton;
         } else if (buttonState.contains("RightButton", Qt::CaseInsensitive)) {
             return Qt::RightButton;
+        } else if (buttonState.contains("MiddleButton", Qt::CaseInsensitive)) {
+            return Qt::MiddleButton;
+        } else if (buttonState.contains("BackButton", Qt::CaseInsensitive)) {
+            return Qt::BackButton;
+        } else if (buttonState.contains("ForwardButton", Qt::CaseInsensitive)) {
+            return Qt::ForwardButton;
         }
     }
     return Qt::NoButton;
@@ -2566,6 +2572,15 @@ void LegacySkinParser::setupConnections(const QDomNode& node, WBaseWidget* pWidg
                 break;
             case Qt::RightButton:
                 pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Right);
+                break;
+            case Qt::MiddleButton:
+                pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Middle);
+                break;
+            case Qt::BackButton:
+                pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Back);
+                break;
+            case Qt::ForwardButton:
+                pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Forward);
                 break;
             default:
                 // can't happen. Nothing else is returned by parseButtonState();
