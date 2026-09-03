@@ -17,6 +17,7 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
   public:
     void onTrackSummaryChanged(TrackId);
     void onTrackCuesChanged(TrackId);
+    void invalidateAll();
 
     QPixmap requestCachedOverview(
             mixxx::OverviewType type,
@@ -77,6 +78,10 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
             QImage* pImage,
             const QList<mixxx::CueInfo>& cueInfos,
             double trackDurationMillis);
+
+    static void drawMinuteMarkers(
+            QImage* pImage,
+            const QList<int>& markerXPositions);
 
   private:
     void invalidateOverview(TrackId trackId);
