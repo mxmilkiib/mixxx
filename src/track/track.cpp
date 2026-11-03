@@ -268,7 +268,7 @@ void Track::replaceMetadataFromSource(
 }
 
 bool Track::mayMergeExtraMetadataFromSource() const {
-    const auto locked = lockMutex(&m_qMutex);
+    const auto locked = QMutexLocker(&m_qMutex);
     return m_record.mayMergeExtraMetadataFromSource();
 }
 
