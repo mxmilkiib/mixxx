@@ -93,7 +93,7 @@ class Track : public QObject {
     }
 
     mixxx::FileAccess getFileAccess() const {
-        const auto locked = lockMutex(&m_qMutex);
+        const auto locked = QMutexLocker(&m_qMutex);
         return m_fileAccess;
     }
 
