@@ -15,8 +15,7 @@
 class TrackerEffectGroupState : public EffectState {
   public:
     explicit TrackerEffectGroupState(const mixxx::EngineParameters& engineParameters)
-            : EffectState(engineParameters),
-              m_sampleRate(engineParameters.sampleRate()) {
+            : m_sampleRate(engineParameters.sampleRate()) {
         // pre-allocate all DSP buffers (no allocations in audio thread)
         m_xBassBuffer.assign(128, 0);
         m_xBassDelay.assign(128, 0);
