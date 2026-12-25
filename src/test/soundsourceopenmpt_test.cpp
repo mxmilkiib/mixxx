@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <QFileInfo>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QtDebug>
@@ -113,7 +114,7 @@ TEST_F(SoundSourceOpenMPTTest, openEmptyFile) {
     QTemporaryFile tmpFile("emptyXXXXXX.mod");
     ASSERT_FALSE(QFile::exists(tmpFile.fileName()));
     ASSERT_TRUE(tmpFile.open());
-    const auto tmpFileName = tmpFile.fileName();
+    const auto tmpFileName = QFileInfo(tmpFile).canonicalFilePath();
     ASSERT_TRUE(!tmpFileName.isEmpty());
     tmpFile.close();
     ASSERT_TRUE(QFile::exists(tmpFileName));
