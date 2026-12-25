@@ -43,6 +43,7 @@ class WMainMenuBar : public QMenuBar {
     void hideMenuBar();
     void showMenuBar();
 #endif
+    void onControllersChanged(const QList<Controller*>& controllers);
 
   public slots:
     void onLibraryScanStarted();
@@ -57,7 +58,6 @@ class WMainMenuBar : public QMenuBar {
     void onVinylControlDeckEnabledStateChange(int deck, bool enabled);
     void onNumberOfDecksChanged(int decks);
     void onKeywheelChange(int state);
-    void onControllersChanged(const QList<Controller*>& controllers);
 #ifndef __APPLE__
     void slotToggleMenuBar();
 #endif
