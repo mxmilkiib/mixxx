@@ -34,7 +34,6 @@ inline mixxx::RgbColor::optional_t doubleToRgbColor(double value) {
     return mixxx::RgbColor::optional(colorCode);
 }
 
-
 // MARK: -- string encoding/decoding for hotcue labels
 
 /// encode string to double for controller compatibility
@@ -46,14 +45,14 @@ inline double stringToDouble(const QString& label) {
     if (label.isEmpty()) {
         return -1.0; // special value for empty label
     }
-    
+
     // method 1: simple numeric labels
     bool ok;
     double numericValue = label.toDouble(&ok);
     if (ok && numericValue >= 0.0) {
         return numericValue;
     }
-    
+
     // method 2: ascii packing for short strings (4 chars max)
     QByteArray utf8Bytes = label.toUtf8();
     if (utf8Bytes.length() <= 4) {
@@ -66,13 +65,13 @@ inline double stringToDouble(const QString& label) {
             }
             packed |= static_cast<uint64_t>(byte) << (8 * i);
         }
-        if (packed > 0 && packed <= 0x7FFFFF00) { // ensure positive and within range
+        if (packed > 0 && packed <= 0x7FFFFF00) {            // ensure positive and within range
             return static_cast<double>(packed + 0x10000000); // offset to avoid numeric range
         }
     }
-    
+
     // method 3: hash fallback for longer strings or non-ascii
-    uint32_t hash = qHash(label) & 0x7FFFFFFF; // ensure positive
+    uint32_t hash = qHash(label) & 0x7FFFFFFF;     // ensure positive
     return static_cast<double>(hash + 0x80000000); // high range for hashes
 }
 
@@ -81,27 +80,29 @@ inline QString doubleToString(double value) {
     if (value < 0.0) {
         return QString(); // empty label
     }
-    
+
     // method 1: simple numeric labels
     if (value < 10000.0 && value == std::floor(value)) {
         return QString::number(static_cast<int>(value));
     }
-    
+
     // method 2: ascii unpacking
     if (value >= 0x10000000 && value <= 0x7FFFFF00u + 0x10000000u) {
         uint64_t packed = static_cast<uint64_t>(value - 0x10000000);
         QByteArray bytes;
         for (int i = 0; i < 4; ++i) {
             uint8_t byte = static_cast<uint8_t>((packed >> (8 * i)) & 0xFF);
-            if (byte == 0) break;
-            if (byte > 127) break; // safety check
+            if (byte == 0)
+                break;
+            if (byte > 127)
+                break; // safety check
             bytes.append(static_cast<char>(byte));
         }
         if (!bytes.isEmpty()) {
             return QString::fromUtf8(bytes);
         }
     }
-    
+
     // method 3: hash fallback - return placeholder
     if (value >= 0x80000000) {
         // we can't reconstruct the original string from hash,
@@ -109,7 +110,7 @@ inline QString doubleToString(double value) {
         uint32_t hash = static_cast<uint32_t>(value - 0x80000000);
         return QString("#%1").arg(hash, 8, 16, QChar('0')); // hex representation
     }
-    
+
     // fallback for other values
     return QString::number(value, 'g', 6);
 }
