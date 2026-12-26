@@ -85,7 +85,9 @@ class ControlStringPrivate : public QObject {
 
     // Connects a slot to the ValueChange request for CO validation.
     template<typename Receiver, typename Slot>
-    bool connectValueChangeRequest(Receiver receiver, Slot func, Qt::ConnectionType type = Qt::AutoConnection) {
+    bool connectValueChangeRequest(Receiver receiver,
+            Slot func,
+            Qt::ConnectionType type = Qt::AutoConnection) {
         return connect(this, &ControlStringPrivate::valueChangeRequest, receiver, func, type);
     }
 
@@ -233,7 +235,9 @@ class ControlString : public QObject {
     // Connects a Qt slot to a signal that is delivered when a new value change
     // request arrives for this control.
     template<typename Receiver, typename Slot>
-    bool connectValueChangeRequest(Receiver receiver, Slot func, Qt::ConnectionType type = Qt::AutoConnection) {
+    bool connectValueChangeRequest(Receiver receiver,
+            Slot func,
+            Qt::ConnectionType type = Qt::AutoConnection) {
         bool ret = false;
         if (m_pControl) {
             ret = m_pControl->connectValueChangeRequest(receiver, func, type);

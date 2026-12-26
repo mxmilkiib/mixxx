@@ -48,7 +48,11 @@ void ControlStringPrivate::initialize(const QString& defaultValue) {
         }
     }
 
-    connect(this, &ControlStringPrivate::valueChangeRequest, this, &ControlStringPrivate::slotValueChangeRequest, Qt::DirectConnection);
+    connect(this,
+            &ControlStringPrivate::valueChangeRequest,
+            this,
+            &ControlStringPrivate::slotValueChangeRequest,
+            Qt::DirectConnection);
 }
 
 // static
