@@ -101,7 +101,8 @@ bool WaveformSignalColors::setup(const QDomNode &node, const SkinContext& contex
     }
     m_stackedMidFilteredColor = WSkinColor::getCorrectColor(m_stackedMidFilteredColor).toRgb();
 
-    m_stackedHighFilteredColor = QColor(context.selectString(node, "SignalStackedHighFilteredColor"));
+    m_stackedHighFilteredColor = QColor(
+            context.selectString(node, "SignalStackedHighFilteredColor"));
     if (!m_stackedHighFilteredColor.isValid()) {
         m_stackedHighFilteredColor = m_stackedHighColor.darker(300);
     }
