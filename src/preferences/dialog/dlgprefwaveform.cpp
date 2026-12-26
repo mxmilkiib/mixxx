@@ -485,7 +485,9 @@ void DlgPrefWaveform::slotUpdate() {
     }
 
     bool drawLibraryOverviewMinuteMarkers = m_pConfig->getValue(
-            ConfigKey(kWaveformGroup, QStringLiteral("draw_library_overview_minute_markers")), true);
+            ConfigKey(kWaveformGroup,
+                    QStringLiteral("draw_library_overview_minute_markers")),
+            true);
     overviewLibraryMinuteMarkersCheckBox->setChecked(drawLibraryOverviewMinuteMarkers);
     m_pOverviewLibraryMinuteMarkersControl->forceSet(drawLibraryOverviewMinuteMarkers);
 
