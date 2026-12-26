@@ -308,7 +308,11 @@ void OverviewCache::drawMinuteMarkers(
     for (int x : markerXPositions) {
         if (x >= 0 && x < imageWidth) {
             markerPainter.fillRect(x, inset, 1, markerHeight - inset, minuteColor);
-            markerPainter.fillRect(x, lowerMarkerYPos, 1, imageHeight - lowerMarkerYPos - inset, minuteColor);
+            markerPainter.fillRect(x,
+                    lowerMarkerYPos,
+                    1,
+                    imageHeight - lowerMarkerYPos - inset,
+                    minuteColor);
         }
     }
 }
