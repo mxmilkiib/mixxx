@@ -133,12 +133,12 @@ void AnalyzerThread::doRun() {
                     m_pConfig->getValue(
                             mixxx::library::prefs::kSyncTrackMetadataConfigKey,
                             false))
-                    ? SoundSourceProxy::UpdateTrackFromSourceMode::Newer
-                    : SoundSourceProxy::UpdateTrackFromSourceMode::Once;
+            ? SoundSourceProxy::UpdateTrackFromSourceMode::Newer
+            : SoundSourceProxy::UpdateTrackFromSourceMode::Once;
     const auto syncTrackMetadataParams =
             m_pConfig
-                    ? SyncTrackMetadataParams::readFromUserSettings(*m_pConfig)
-                    : SyncTrackMetadataParams{};
+            ? SyncTrackMetadataParams::readFromUserSettings(*m_pConfig)
+            : SyncTrackMetadataParams{};
 
     while (awaitWorkItemsFetched()) {
         DEBUG_ASSERT(m_currentTrack.has_value());
