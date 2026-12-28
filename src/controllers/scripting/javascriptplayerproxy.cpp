@@ -4,6 +4,17 @@
 #include "moc_javascriptplayerproxy.cpp"
 #include "track/track.h"
 
+namespace {
+
+CuePointer findHotcue(const TrackPointer& pTrack, int hotcueNumber) {
+    if (!pTrack || hotcueNumber <= 0) {
+        return {};
+    }
+    return pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex + hotcueNumber - 1);
+}
+
+} // namespace
+
 JavascriptPlayerProxy::JavascriptPlayerProxy(BaseTrackPlayer* pTrackPlayer, QObject* parent)
         : QObject(parent),
           m_pTrackPlayer(pTrackPlayer),
@@ -125,6 +136,20 @@ void JavascriptPlayerProxy::slotKeyChanged() {
     if (m_pCurrentTrack != nullptr) {
         emit keyChanged(getKeyText());
     }
+}
+
+QString JavascriptPlayerProxy::hotcueLabel(int hotcueNumber) const {
+    const CuePointer pCue = findHotcue(m_pCurrentTrack, hotcueNumber);
+    return pCue ? pCue->getLabel() : QString();
+}
+
+bool JavascriptPlayerProxy::setHotcueLabel(int hotcueNumber, const QString& label) {
+    const CuePointer pCue = findHotcue(m_pCurrentTrack, hotcueNumber);
+    if (!pCue) {
+        return false;
+    }
+    pCue->setLabel(label);
+    return true;
 }
 
 QString JavascriptPlayerProxy::getKeyText() const {
