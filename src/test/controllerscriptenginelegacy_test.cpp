@@ -1000,6 +1000,49 @@ TEST_F(ControllerScriptEngineLegacyTest, JavascriptPlayerProxy) {
     }
 }
 
+TEST_F(ControllerScriptEngineLegacyTest, JavascriptPlayerProxy_HotcueLabel) {
+    ASSERT_TRUE(evaluateAndAssert(
+            "var emptyPlayer = engine.getPlayer('[Channel1]');"));
+    EXPECT_FALSE(evaluate("emptyPlayer.setHotcueLabel(1, 'unused')").toBool());
+    EXPECT_QSTRING_EQ(QString(), evaluate("emptyPlayer.hotcueLabel(1)").toString());
+
+    loadTrackSync("id3-test-data/all.mp3");
+    TrackPointer pTrack = m_pPlayerManager->getDeck(0)->getLoadedTrack();
+    ASSERT_NE(pTrack, nullptr);
+
+    constexpr int hotcueNumber = 3;
+    const int hotcueIndex = mixxx::kFirstHotCueIndex + hotcueNumber - 1;
+    const CuePointer pCue = pTrack->createAndAddCue(
+            mixxx::CueType::HotCue,
+            hotcueIndex,
+            mixxx::audio::FramePos(100),
+            mixxx::audio::kInvalidFramePos);
+    ASSERT_TRUE(pCue);
+
+    const QString label = QStringLiteral("Café 𝄞 breakdown");
+    m_pJSEngine->globalObject().setProperty(
+            "expectedLabel", m_pJSEngine->toScriptValue(label));
+    ASSERT_TRUE(evaluateAndAssert(
+            "var player = engine.getPlayer('[Channel1]');"
+            "var labelSet = player.setHotcueLabel(3, expectedLabel);"));
+
+    EXPECT_TRUE(evaluate("labelSet").toBool());
+    EXPECT_QSTRING_EQ(label, evaluate("player.hotcueLabel(3)").toString());
+    EXPECT_QSTRING_EQ(label, pCue->getLabel());
+
+    ASSERT_TRUE(evaluateAndAssert(
+            "var labelCleared = player.setHotcueLabel(3, '');"));
+    EXPECT_TRUE(evaluate("labelCleared").toBool());
+    EXPECT_QSTRING_EQ(QString(), evaluate("player.hotcueLabel(3)").toString());
+    EXPECT_QSTRING_EQ(QString(), pCue->getLabel());
+
+    EXPECT_FALSE(evaluate("player.setHotcueLabel(0, expectedLabel)").toBool());
+    EXPECT_FALSE(evaluate("player.setHotcueLabel(4, expectedLabel)").toBool());
+    EXPECT_QSTRING_EQ(QString(), evaluate("player.hotcueLabel(0)").toString());
+    EXPECT_QSTRING_EQ(QString(), evaluate("player.hotcueLabel(4)").toString());
+    EXPECT_FALSE(pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex + 4 - 1));
+}
+
 TEST_F(ControllerScriptEngineLegacyTest, JavascriptPlayerProxy_KeyNotation_keyChanged) {
     ControlProxy keyNotationProxy(mixxx::library::prefs::kKeyNotationConfigKey);
     loadTrackSync("id3-test-data/all.mp3");
