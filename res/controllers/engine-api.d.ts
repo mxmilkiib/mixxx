@@ -60,6 +60,22 @@ declare interface Player {
     /** Tracks key, formatted in the user configured key notation */
     readonly key: string;
 
+    /**
+     * Gets the label of the cue in a hotcue slot.
+     * @param hotcueNumber 1-based hotcue number, as used in hotcue_X controls.
+     * @returns Label or empty string if no track is loaded or the slot is empty.
+     */
+    hotcueLabel(hotcueNumber: number): string;
+
+    /**
+     * Sets the label of the cue in a hotcue slot. This can be a hotcue, loop,
+     * or jump cue. No cue is created if the slot is empty.
+     * @param hotcueNumber 1-based hotcue number, as used in hotcue_X controls.
+     * @param label Label to set. May contain any Unicode text.
+     * @returns true if the slot contains a cue and the label was applied.
+     */
+    setHotcueLabel(hotcueNumber: number, label: string): boolean;
+
     /** Emitted when the track is unloaded from the player. */
     trackUnloaded: QtSlot<() => void>;
 
