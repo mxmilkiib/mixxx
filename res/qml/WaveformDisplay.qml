@@ -266,7 +266,7 @@ Item {
         property point mouseAnchor: Qt.point(0, 0)
         property int mouseStatus: WaveformDisplay.MouseStatus.Normal
 
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         anchors.fill: parent
 
         onDoubleClicked: {
@@ -302,6 +302,8 @@ Item {
                 mouseStatus = WaveformDisplay.MouseStatus.Scratching;
                 scratchPositionControl.value = -mouse.x * waveformDisplay.audioSamplePerPixel * 2;
                 scratchPositionEnableControl.value = 1;
+            } else if (mouse.button == Qt.MiddleButton) {
+                zoomControl.value = Mixxx.Config.waveformDefaultZoom;
             } else {
                 if (mouseStatus == WaveformDisplay.MouseStatus.Scratching)
                     scratchPositionEnableControl.value = 0;
