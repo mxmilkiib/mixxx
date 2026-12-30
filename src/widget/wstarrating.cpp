@@ -47,7 +47,10 @@ void WStarRating::paintEvent(QPaintEvent * /*unused*/) {
     painter.setBrush(option.palette.text());
     painter.drawPrimitive(QStyle::PE_Widget, option);
 
-    m_visualStarRating.paint(&painter, m_contentRect);
+    m_visualStarRating.paint(&painter,
+            m_contentRect,
+            m_starRatingColor,
+            m_starRatingEmptyColor);
 }
 
 void WStarRating::mouseMoveEvent(QMouseEvent *event) {
