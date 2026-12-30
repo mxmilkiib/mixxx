@@ -79,6 +79,9 @@ void OverviewCache::invalidateOverview(TrackId trackId) {
 
 void OverviewCache::invalidateAll() {
     QSet<TrackId> affectedIds;
+    for (const TrackId& trackId : std::as_const(m_currentlyLoading)) {
+        m_invalidatedWhileLoading.insert(trackId);
+    }
     for (auto it = m_cacheKeysByTrackId.constBegin();
             it != m_cacheKeysByTrackId.constEnd();
             ++it) {
