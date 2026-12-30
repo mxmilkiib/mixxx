@@ -23,12 +23,14 @@ StarEditor::StarEditor(QWidget* parent,
         QTableView* pTableView,
         const QModelIndex& index,
         const QStyleOptionViewItem& option,
-        const QColor& focusBorderColor)
+        const QColor& focusBorderColor,
+        const QColor& starRatingColor)
         : QWidget(parent),
           m_pTableView(pTableView),
           m_index(index),
           m_styleOption(option),
           m_focusBorderColor(focusBorderColor),
+          m_starRatingColor(starRatingColor),
           m_starCount(StarRating::kMinStarCount) {
     DEBUG_ASSERT(m_pTableView);
     setMouseTracking(true);
@@ -79,7 +81,7 @@ void StarEditor::paintEvent(QPaintEvent*) {
         painter.setBrush(m_styleOption.palette.text().color());
     }
 
-    m_starRating.paint(&painter, m_styleOption.rect);
+    m_starRating.paint(&painter, m_styleOption.rect, m_starRatingColor);
 
     // Draw a border if the color cell is selected
     if (m_styleOption.state & QStyle::State_HasFocus) {

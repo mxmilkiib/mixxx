@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QColor>
+
 #include "library/starrating.h"
 #include "widget/wwidget.h"
 
@@ -9,6 +11,13 @@ class SkinContext;
 class WStarRating : public WWidget {
     Q_OBJECT
   public:
+    Q_PROPERTY(QColor starRatingColor
+                    MEMBER m_starRatingColor
+                            DESIGNABLE true);
+    Q_PROPERTY(QColor starRatingEmptyColor
+                    MEMBER m_starRatingEmptyColor
+                            DESIGNABLE true);
+
     WStarRating(QWidget* pParent);
 
     virtual void setup(const QDomNode& node, const SkinContext& context);
@@ -29,6 +38,8 @@ class WStarRating : public WWidget {
 
   private:
     int m_starCount;
+    QColor m_starRatingColor;
+    QColor m_starRatingEmptyColor;
 
     StarRating m_visualStarRating;
     mutable QRect m_contentRect;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QPolygonF>
 #include <QSize>
 
@@ -24,7 +25,10 @@ class StarRating {
             int starCount = kMinStarCount,
             int maxStarCount = mixxx::TrackRecord::kMaxRating - mixxx::TrackRecord::kMinRating);
 
-    void paint(QPainter* painter, const QRect& rect) const;
+    void paint(QPainter* painter,
+            const QRect& rect,
+            const QColor& activeStarColor = QColor(),
+            const QColor& emptyStarColor = QColor()) const;
     QSize sizeHint() const;
 
     int starCount() const {

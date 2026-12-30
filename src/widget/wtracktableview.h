@@ -122,12 +122,24 @@ class WTrackTableView : public WLibraryTableView {
                             NOTIFY dropIndicatorColorChanged
                                     DESIGNABLE true);
 
+    // Color for the filled stars of the track rating. The empty diamond
+    // placeholders are not affected. Default: invalid (unset), meaning the
+    // stars are painted with the brush inherited from the painter.
+    Q_PROPERTY(QColor starRatingColor
+                    MEMBER m_starRatingColor
+                            NOTIFY starRatingColorChanged
+                                    DESIGNABLE true);
+    QColor getStarRatingColor() const {
+        return m_starRatingColor;
+    }
+
   signals:
     void trackMenuVisible(bool visible);
     void focusBorderColorChanged(QColor col);
     void trackPlayedColorChanged(QColor col);
     void trackMissingColorChanged(QColor col);
     void dropIndicatorColorChanged(QColor col);
+    void starRatingColorChanged(QColor col);
 
   public slots:
     void loadTrackModel(QAbstractItemModel* model, bool restoreState = false);
@@ -205,6 +217,7 @@ class WTrackTableView : public WLibraryTableView {
     QColor m_trackPlayedColor;
     QColor m_trackMissingColor;
     QColor m_dropIndicatorColor;
+    QColor m_starRatingColor;
     bool m_sorting;
 
     // Control the delay to load a cover art.
