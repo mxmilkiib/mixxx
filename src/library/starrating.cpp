@@ -33,9 +33,15 @@ QSize StarRating::sizeHint() const {
     return PaintingScaleFactor * QSize(m_maxStarCount, 1);
 }
 
-void StarRating::paint(QPainter* painter, const QRect& rect) const {
+void StarRating::paint(QPainter* painter,
+        const QRect& rect,
+        const QColor& activeStarColor) const {
     PainterScope painterScope(painter);
     // Assume the painter is configured with the right brush.
+    const QBrush defaultBrush = painter->brush();
+    const QBrush activeStarBrush = activeStarColor.isValid()
+            ? QBrush(activeStarColor)
+            : defaultBrush;
     painter->setRenderHint(QPainter::Antialiasing, true);
     // Don't draw outlines, only fill the polygons
     painter->setPen(Qt::NoPen);
@@ -52,8 +58,10 @@ void StarRating::paint(QPainter* painter, const QRect& rect) const {
 
     for (int i = 0; i < m_maxStarCount && i < n; ++i) {
         if (i < m_starCount) {
+            painter->setBrush(activeStarBrush);
             painter->drawPolygon(m_starPolygon, Qt::WindingFill);
         } else {
+            painter->setBrush(defaultBrush);
             painter->drawPolygon(m_diamondPolygon, Qt::WindingFill);
         }
         painter->translate(1.0, 0.0);
