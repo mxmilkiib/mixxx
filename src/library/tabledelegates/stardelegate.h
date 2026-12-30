@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QColor>
+
 #include "library/tabledelegates/tableitemdelegate.h"
 
 class StarDelegate : public TableItemDelegate {
@@ -34,5 +36,6 @@ class StarDelegate : public TableItemDelegate {
 
   private:
     QPersistentModelIndex m_currentEditedCellIndex;
+    QColor m_starRatingColor;
     bool m_isOneCellInEditMode;
 };

@@ -7,11 +7,23 @@
 #include "library/tabledelegates/tableitemdelegate.h"
 #include "moc_stardelegate.cpp"
 #include "util/assert.h"
+#include "widget/wtracktableview.h"
 
 StarDelegate::StarDelegate(QTableView* pTableView)
         : TableItemDelegate(pTableView),
           m_isOneCellInEditMode(false) {
     connect(pTableView, &QTableView::entered, this, &StarDelegate::cellEntered);
+
+    auto* pTrackTableView = qobject_cast<WTrackTableView*>(pTableView);
+    if (pTrackTableView) {
+        m_starRatingColor = pTrackTableView->getStarRatingColor();
+        connect(pTrackTableView,
+                &WTrackTableView::starRatingColorChanged,
+                this,
+                [this](QColor col) {
+                    m_starRatingColor = col;
+                });
+    }
 }
 
 void StarDelegate::paintItem(
@@ -27,7 +39,7 @@ void StarDelegate::paintItem(
     paintItemBackground(painter, option, index);
 
     StarRating starRating = index.data().value<StarRating>();
-    starRating.paint(painter, option.rect);
+    starRating.paint(painter, option.rect, m_starRatingColor);
 }
 
 QSize StarDelegate::sizeHint(const QStyleOptionViewItem&,
@@ -51,7 +63,12 @@ QWidget* StarDelegate::createEditor(QWidget* parent,
     setTextColor(newOption, index);
 
     StarEditor* editor =
-            new StarEditor(parent, m_pTableView, index, newOption, m_focusBorderColor);
+            new StarEditor(parent,
+                    m_pTableView,
+                    index,
+                    newOption,
+                    m_focusBorderColor,
+                    m_starRatingColor);
     connect(editor,
             &StarEditor::editingFinished,
             this,
