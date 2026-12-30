@@ -27,7 +27,8 @@ class StarRating {
 
     void paint(QPainter* painter,
             const QRect& rect,
-            const QColor& activeStarColor = QColor()) const;
+            const QColor& activeStarColor = QColor(),
+            const QColor& emptyStarColor = QColor()) const;
     QSize sizeHint() const;
 
     int starCount() const {
