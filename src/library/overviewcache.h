@@ -16,6 +16,7 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
     Q_OBJECT
   public:
     void onTrackSummaryChanged(TrackId);
+    void onTrackCuesChanged(TrackId);
 
     QPixmap requestCachedOverview(
             mixxx::OverviewType type,
@@ -78,10 +79,13 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
             double trackDurationMillis);
 
   private:
+    void invalidateOverview(TrackId trackId);
+
     UserSettingsPointer m_pConfig;
     mixxx::DbConnectionPoolPtr m_pDbConnectionPool;
 
     QSet<TrackId> m_currentlyLoading;
+    QSet<TrackId> m_invalidatedWhileLoading;
     QSet<TrackId> m_tracksWithoutOverview;
     QMultiHash<TrackId, QString> m_cacheKeysByTrackId;
 };

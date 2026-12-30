@@ -1621,6 +1621,12 @@ TrackPointer TrackDAO::getTrackById(TrackId trackId) const {
             [this, trackId]() {
                 emit mixxx::thisAsNonConst(this)->waveformSummaryUpdated(trackId);
             });
+    connect(pTrack.get(),
+            &Track::cuesUpdated,
+            this,
+            [this, trackId]() {
+                emit mixxx::thisAsNonConst(this)->cuesUpdated(trackId);
+            });
 
     // BaseTrackCache cares about track trackDirty/trackClean notifications
     // from TrackDAO that are triggered by the track itself. But the preceding

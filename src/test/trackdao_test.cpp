@@ -1,6 +1,8 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <QSignalSpy>
+
 #include "test/librarytest.h"
 #include "track/globaltrackcache.h"
 #include "track/track.h"
@@ -185,6 +187,32 @@ TEST_F(TrackDAOTest, deletingHistoryPlaylistsUpdatesPlayCounter) {
     ASSERT_TRUE(query.exec());
     ASSERT_TRUE(query.next());
     EXPECT_EQ(0, query.value(0).toInt());
+}
+
+TEST_F(TrackDAOTest, cuesUpdatedIsForwarded) {
+    TrackPointer pTrack = getOrAddTrackByLocation(
+            getTestDir().filePath(QStringLiteral("id3-test-data/artist.mp3")));
+    ASSERT_TRUE(pTrack);
+    const TrackId trackId = pTrack->getId();
+    ASSERT_TRUE(trackId.isValid());
+
+    pTrack.reset();
+    ASSERT_TRUE(GlobalTrackCacheLocker().isEmpty());
+
+    pTrack = trackCollectionManager()->getTrackById(trackId);
+    ASSERT_TRUE(pTrack);
+
+    TrackDAO& trackDAO = internalCollection()->getTrackDAO();
+    QSignalSpy cuesUpdatedSpy(&trackDAO, &TrackDAO::cuesUpdated);
+    ASSERT_TRUE(cuesUpdatedSpy.isValid());
+
+    pTrack->createAndAddCue(mixxx::CueType::HotCue,
+            0,
+            mixxx::audio::FramePos(1000),
+            mixxx::audio::kInvalidFramePos);
+
+    ASSERT_EQ(1, cuesUpdatedSpy.count());
+    EXPECT_EQ(trackId, cuesUpdatedSpy.takeFirst().value(0).value<TrackId>());
 }
 
 TEST_F(TrackDAOTest, swappedHotcuesAreSaved) {

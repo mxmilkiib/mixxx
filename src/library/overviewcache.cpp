@@ -52,9 +52,20 @@ void OverviewCache::onTrackAnalysisProgress(TrackId trackId, AnalyzerProgress an
 }
 
 void OverviewCache::onTrackSummaryChanged(TrackId trackId) {
-    // kLogger.warning() << "onTrackSummaryChanged" << trackId;
-    // The waveform has been removed, created or changed.
+    invalidateOverview(trackId);
+}
+
+void OverviewCache::onTrackCuesChanged(TrackId trackId) {
+    invalidateOverview(trackId);
+}
+
+void OverviewCache::invalidateOverview(TrackId trackId) {
+    // kLogger.warning() << "invalidateOverview" << trackId;
+    // The waveform or one of its overlays has been removed, created or changed.
     // Find all cache keys for this id and remove the entries from the pixmap cache
+    if (m_currentlyLoading.contains(trackId)) {
+        m_invalidatedWhileLoading.insert(trackId);
+    }
     while (m_cacheKeysByTrackId.contains(trackId)) {
         const auto cacheKey = m_cacheKeysByTrackId.take(trackId);
         DEBUG_ASSERT(!cacheKey.isEmpty());
@@ -264,9 +275,11 @@ void OverviewCache::overviewPrepared() {
     watcher->deleteLater();
     // kLogger.warning() << "overviewPrepared" << res.trackId;
 
+    const bool invalidatedWhileLoading = m_invalidatedWhileLoading.remove(res.trackId);
+
     // Create pixmap, GUI thread only
     QPixmap pixmap = QPixmap::fromImage(res.image);
-    if (!pixmap.isNull() && !res.resizedToSize.isEmpty()) {
+    if (!pixmap.isNull() && !res.resizedToSize.isEmpty() && !invalidatedWhileLoading) {
         // we have to be sure that cacheKey is unique
         // because insert replaces the images with the same key
         const QString cacheKey = pixmapCacheKey(
@@ -279,7 +292,7 @@ void OverviewCache::overviewPrepared() {
         m_cacheKeysByTrackId.insert(res.trackId, cacheKey);
     }
 
-    if (pixmap.isNull()) {
+    if (pixmap.isNull() && !invalidatedWhileLoading) {
         // Avoid (too many) repeated lookups.
         // (there may still be identical request be processed due to
         // asynchronous processing)
@@ -288,5 +301,9 @@ void OverviewCache::overviewPrepared() {
     }
     m_currentlyLoading.remove(res.trackId);
 
-    emit overviewReady(res.requester, res.trackId, !pixmap.isNull());
+    if (invalidatedWhileLoading) {
+        emit overviewChanged(res.trackId);
+    } else {
+        emit overviewReady(res.requester, res.trackId, !pixmap.isNull());
+    }
 }
