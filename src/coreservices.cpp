@@ -587,6 +587,10 @@ void CoreServices::initialize() {
             &TrackDAO::waveformSummaryUpdated,
             pOverviewCache,
             &OverviewCache::onTrackSummaryChanged);
+    connect(&(m_pTrackCollectionManager->internalCollection()->getTrackDAO()),
+            &TrackDAO::cuesUpdated,
+            pOverviewCache,
+            &OverviewCache::onTrackCuesChanged);
 
     // Binding the PlayManager to the Library may already trigger
     // loading of tracks which requires that the GlobalTrackCache has
