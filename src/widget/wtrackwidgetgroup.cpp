@@ -1,17 +1,35 @@
 #include "widget/wtrackwidgetgroup.h"
 
+#include <QChildEvent>
+#include <QContextMenuEvent>
+#include <QMouseEvent>
+#include <QPointer>
 #include <QStylePainter>
+#include <QTimer>
 
 #include "control/controlobject.h"
 #include "moc_wtrackwidgetgroup.cpp"
 #include "skin/legacy/skincontext.h"
 #include "track/track.h"
 #include "util/dnd.h"
+#include "widget/wcoverart.h"
+#include "widget/wcoverartlabel.h"
+#include "widget/weffectpushbutton.h"
+#include "widget/whotcuebutton.h"
 #include "widget/wtrackmenu.h"
+#include "widget/wtrackproperty.h"
 
 namespace {
 
 constexpr int kDefaultTrackColorAlpha = 255;
+
+bool hasOwnRightClickMenu(QObject* object) {
+    return qobject_cast<WHotcueButton*>(object) ||
+            qobject_cast<WEffectPushButton*>(object) ||
+            qobject_cast<WCoverArt*>(object) ||
+            qobject_cast<WCoverArtLabel*>(object) ||
+            qobject_cast<WTrackProperty*>(object);
+}
 
 } // anonymous namespace
 
@@ -25,7 +43,8 @@ WTrackWidgetGroup::WTrackWidgetGroup(QWidget* pParent,
           m_pConfig(pConfig),
           m_pLibrary(pLibrary),
           m_trackColorAlpha(kDefaultTrackColorAlpha),
-          m_isMainDeck(isMainDeck) {
+          m_isMainDeck(isMainDeck),
+          m_showTrackMenuOnRightClick(false) {
     setAcceptDrops(true);
 }
 
@@ -41,6 +60,14 @@ void WTrackWidgetGroup::setup(const QDomNode& node, const SkinContext& context) 
             &ok);
     if (ok && trackColorAlpha >= 0 && trackColorAlpha <= 255) {
         m_trackColorAlpha = trackColorAlpha;
+    }
+
+    m_showTrackMenuOnRightClick = context.selectBool(
+            node,
+            QStringLiteral("ShowTrackMenuOnRightClick"),
+            false);
+    if (m_showTrackMenuOnRightClick) {
+        installEventFilter(this);
     }
 }
 
@@ -110,11 +137,99 @@ void WTrackWidgetGroup::dropEvent(QDropEvent* pEvent) {
 
 void WTrackWidgetGroup::contextMenuEvent(QContextMenuEvent* pEvent) {
     pEvent->accept();
-    if (m_pCurrentTrack) {
-        ensureTrackMenuIsCreated();
-        m_pTrackMenu->loadTrack(m_pCurrentTrack, m_group);
-        // Create the right-click menu
-        m_pTrackMenu->popup(pEvent->globalPos());
+    showTrackMenu(pEvent->globalPos());
+}
+
+bool WTrackWidgetGroup::eventFilter(QObject* watched, QEvent* event) {
+    if (!m_showTrackMenuOnRightClick) {
+        return WWidgetGroup::eventFilter(watched, event);
+    }
+
+    if (event->type() == QEvent::ChildAdded) {
+        auto* childEvent = static_cast<QChildEvent*>(event);
+        if (auto* childWidget = qobject_cast<QWidget*>(childEvent->child())) {
+            QPointer<QWidget> childWidgetGuard(childWidget);
+            QTimer::singleShot(0, this, [this, childWidgetGuard]() {
+                if (!childWidgetGuard || childWidgetGuard->isWindow() ||
+                        !isAncestorOf(childWidgetGuard)) {
+                    return;
+                }
+                childWidgetGuard->installEventFilter(this);
+                installTrackMenuEventFilterRecursive(childWidgetGuard);
+            });
+        }
+        return WWidgetGroup::eventFilter(watched, event);
+    }
+
+    if (event->type() == QEvent::ChildRemoved) {
+        auto* childEvent = static_cast<QChildEvent*>(event);
+        if (auto* childWidget = qobject_cast<QWidget*>(childEvent->child())) {
+            removeTrackMenuEventFilterRecursive(childWidget);
+        }
+        return WWidgetGroup::eventFilter(watched, event);
+    }
+
+    if (watched == this) {
+        return WWidgetGroup::eventFilter(watched, event);
+    }
+
+    if (hasOwnRightClickMenu(watched)) {
+        return WWidgetGroup::eventFilter(watched, event);
+    }
+
+    switch (event->type()) {
+    case QEvent::MouseButtonPress:
+    case QEvent::MouseButtonRelease:
+    case QEvent::MouseButtonDblClick: {
+        auto* mouseEvent = static_cast<QMouseEvent*>(event);
+        if (mouseEvent->button() == Qt::RightButton) {
+            event->ignore();
+            return true;
+        }
+        break;
+    }
+    case QEvent::ContextMenu:
+        event->ignore();
+        return true;
+    default:
+        break;
+    }
+
+    return WWidgetGroup::eventFilter(watched, event);
+}
+
+void WTrackWidgetGroup::showTrackMenu(const QPoint& globalPos) {
+    if (!m_pCurrentTrack) {
+        return;
+    }
+    ensureTrackMenuIsCreated();
+    m_pTrackMenu->loadTrack(m_pCurrentTrack, m_group);
+    m_pTrackMenu->updateMenus();
+    // Create the right-click menu
+    m_pTrackMenu->popup(globalPos);
+}
+
+void WTrackWidgetGroup::installTrackMenuEventFilter() {
+    if (!m_showTrackMenuOnRightClick) {
+        return;
+    }
+    installTrackMenuEventFilterRecursive(this);
+}
+
+void WTrackWidgetGroup::installTrackMenuEventFilterRecursive(QWidget* widget) {
+    const QList<QWidget*> childWidgets = widget->findChildren<QWidget*>();
+    for (QWidget* childWidget : childWidgets) {
+        if (!childWidget->isWindow()) {
+            childWidget->installEventFilter(this);
+        }
+    }
+}
+
+void WTrackWidgetGroup::removeTrackMenuEventFilterRecursive(QWidget* widget) {
+    widget->removeEventFilter(this);
+    const QList<QWidget*> childWidgets = widget->findChildren<QWidget*>();
+    for (QWidget* childWidget : childWidgets) {
+        childWidget->removeEventFilter(this);
     }
 }
 
