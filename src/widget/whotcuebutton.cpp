@@ -3,6 +3,7 @@
 #include <widget/hotcuedrag.h>
 
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -225,6 +226,14 @@ void WHotcueButton::mouseReleaseEvent(QMouseEvent* pEvent) {
         return;
     }
     WPushButton::mouseReleaseEvent(pEvent);
+}
+
+void WHotcueButton::contextMenuEvent(QContextMenuEvent* pEvent) {
+    if (readDisplayValue()) {
+        pEvent->accept();
+        return;
+    }
+    pEvent->ignore();
 }
 
 void WHotcueButton::mouseMoveEvent(QMouseEvent* pEvent) {
