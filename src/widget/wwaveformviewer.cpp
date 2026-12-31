@@ -97,6 +97,9 @@ void WWaveformViewer::mousePressEvent(QMouseEvent* event) {
         double targetPosition = -1.0 * eventPosValue * audioSamplePerPixel * 2;
         m_pScratchPosition->set(targetPosition);
         m_pScratchPositionEnable->set(1.0);
+    } else if (event->button() == Qt::MiddleButton) {
+        onZoomChange(WaveformWidgetFactory::instance()->getDefaultZoom());
+        return;
     } else if (event->button() == Qt::RightButton) {
         const auto currentTrack = m_pWaveformWidget->getTrackInfo();
         if (!isPlaying() && m_pHoveredMark) {
