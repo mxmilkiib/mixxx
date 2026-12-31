@@ -16,7 +16,8 @@ class StarEditor : public QWidget {
             QTableView* pTableView,
             const QModelIndex& index,
             const QStyleOptionViewItem& option,
-            const QColor& focusBorderColor);
+            const QColor& focusBorderColor,
+            const QColor& starRatingColor);
 
     QSize sizeHint() const override;
     void setStarRating(const StarRating& starRating) {
@@ -47,6 +48,7 @@ class StarEditor : public QWidget {
     QModelIndex m_index;
     QStyleOptionViewItem m_styleOption;
     QColor m_focusBorderColor;
+    QColor m_starRatingColor;
     StarRating m_starRating;
     int m_starCount;
 };
