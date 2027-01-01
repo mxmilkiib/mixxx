@@ -16,8 +16,10 @@
 #include "widget/wcoverartlabel.h"
 #include "widget/weffectpushbutton.h"
 #include "widget/whotcuebutton.h"
+#include "widget/wpushbutton.h"
 #include "widget/wtrackmenu.h"
 #include "widget/wtrackproperty.h"
+#include "widget/wwidget.h"
 
 namespace {
 
@@ -29,6 +31,18 @@ bool hasOwnRightClickMenu(QObject* object) {
             qobject_cast<WCoverArt*>(object) ||
             qobject_cast<WCoverArtLabel*>(object) ||
             qobject_cast<WTrackProperty*>(object);
+}
+
+// Whether right-click is a live input method on this widget, as on beatjump
+// buttons and their kin, rather than a menu request.
+bool usesRightClickInput(QObject* object) {
+    if (auto* button = qobject_cast<WPushButton*>(object)) {
+        return button->expectsRightClickInput();
+    }
+    if (auto* widget = qobject_cast<WWidget*>(object)) {
+        return widget->hasRightConnections();
+    }
+    return false;
 }
 
 } // anonymous namespace
@@ -177,18 +191,31 @@ bool WTrackWidgetGroup::eventFilter(QObject* watched, QEvent* event) {
         return WWidgetGroup::eventFilter(watched, event);
     }
 
+    const bool inputUser = usesRightClickInput(watched);
+
     switch (event->type()) {
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonRelease:
     case QEvent::MouseButtonDblClick: {
         auto* mouseEvent = static_cast<QMouseEvent*>(event);
         if (mouseEvent->button() == Qt::RightButton) {
+            if (inputUser) {
+                // Right-click is a live input method here, so the widget
+                // must receive it normally.
+                return WWidgetGroup::eventFilter(watched, event);
+            }
             event->ignore();
             return true;
         }
         break;
     }
     case QEvent::ContextMenu:
+        if (inputUser) {
+            // Accept silently: the right-click was input, not a menu
+            // request, so the event must not propagate up to the group.
+            event->accept();
+            return true;
+        }
         event->ignore();
         return true;
     default:

@@ -80,6 +80,12 @@ class WBaseWidget {
     double getControlParameterRight() const;
     double getControlParameterDisplay() const;
 
+    // Whether any control connection is bound to the right mouse button,
+    // meaning right-click is a live input method on this widget.
+    bool hasRightConnections() const {
+        return !m_rightConnections.empty();
+    }
+
     QString shortcutHints() const {
         return m_shortcutTooltip;
     }
