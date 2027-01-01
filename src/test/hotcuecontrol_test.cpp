@@ -1554,8 +1554,7 @@ TEST_F(HotcueControlTest, CreateLeadupDropHotcues) {
     static constexpr std::array<const char*, 8> kLabels = {
             "-256", "-192", "-128", "-64", "-32", "-16", "DROP", "+128"};
     static constexpr std::array<mixxx::RgbColor::code_t, 8> kColors = {
-            0x006838, 0x006838, 0x006838, 0x006838,
-            0xff8000, 0xff8000, 0xc71136, 0x5c3f97};
+            0x006838, 0x006838, 0x006838, 0x006838, 0xff8000, 0xff8000, 0xc71136, 0x5c3f97};
 
     for (std::size_t i = 0; i < kBeatOffsets.size(); ++i) {
         const CuePointer pCue = pTrack->findHotcueByIndex(
