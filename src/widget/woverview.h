@@ -63,6 +63,7 @@ class WOverview : public WWidget, public TrackDropTarget {
     void onRateRatioChange(double v);
     void onPassthroughChange(double v);
     void receiveCuesUpdated();
+    void receiveBeatsUpdated();
 
     void slotWaveformSummaryUpdated();
     void slotCueMenuPopupAboutToHide();
@@ -71,6 +72,7 @@ class WOverview : public WWidget, public TrackDropTarget {
     void slotStereoControlChanged(double v);
     void slotMinuteMarkersChanged(bool v);
     void slotScalingChanged();
+    void slotSectionBeatsChanged(double v);
 
   private:
     // Append the waveform overview pixmap according to available data
@@ -99,6 +101,8 @@ class WOverview : public WWidget, public TrackDropTarget {
     void drawPickupPosition(QPainter* pPainter);
     void drawTimeRuler(QPainter* pPainter);
     void drawMarkLabels(QPainter* pPainter, const float offset, const float gain);
+    void drawSectionBeatLabels(QPainter* pPainter);
+    void rebuildSectionBeatLabels();
     void drawPassthroughOverlay(QPainter* pPainter);
     void paintText(const QString& text, QPainter* pPainter);
     double samplePositionToSeconds(double sample);
@@ -208,6 +212,7 @@ class WOverview : public WWidget, public TrackDropTarget {
     parented_ptr<ControlProxy> m_pTypeControl;
     parented_ptr<ControlProxy> m_pStereoControl;
     parented_ptr<ControlProxy> m_pMinuteMarkersControl;
+    parented_ptr<ControlProxy> m_pSectionBeatsControl;
     // Controls to trigger update of amplitude scaling
     parented_ptr<ControlProxy> m_pReplayGain;
     parented_ptr<ControlProxy> m_pReplayGainEnabled;
@@ -237,4 +242,9 @@ class WOverview : public WWidget, public TrackDropTarget {
     std::vector<WaveformMarkRange> m_markRanges;
     WaveformMarkLabel m_cuePositionLabel;
     WaveformMarkLabel m_cueTimeDistanceLabel;
+
+    // 0 = off, 1 = beats, 2 = bars over beats
+    int m_sectionBeatsMode;
+    bool m_sectionBeatLabelsDirty;
+    std::vector<WaveformMarkLabel> m_sectionBeatLabels;
 };

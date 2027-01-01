@@ -147,6 +147,19 @@ DlgPrefWaveform::DlgPrefWaveform(
         m_pOverviewMinuteMarkersControl->setReadOnly();
     }
 
+    const ConfigKey overviewSectionBeatsKey(
+            kWaveformGroup, QStringLiteral("overview_section_beats"));
+    if (!ControlObject::exists(overviewSectionBeatsKey)) {
+        m_pOverviewSectionBeatsControl = std::make_unique<ControlObject>(
+                overviewSectionBeatsKey);
+        m_pOverviewSectionBeatsControl->setReadOnly();
+    }
+
+    // Populate overview section beats options
+    overviewSectionBeatsComboBox->addItem(tr("Off"));
+    overviewSectionBeatsComboBox->addItem(tr("Beats"));
+    overviewSectionBeatsComboBox->addItem(tr("Bars and beats"));
+
     // Populate untilMark options
     untilMarkAlignComboBox->addItem(tr("Top"));
     untilMarkAlignComboBox->addItem(tr("Center"));
@@ -256,6 +269,10 @@ DlgPrefWaveform::DlgPrefWaveform(
             &QCheckBox::toggled,
             this,
             &DlgPrefWaveform::slotSetOverviewMinuteMarkers);
+    connect(overviewSectionBeatsComboBox,
+            QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this,
+            &DlgPrefWaveform::slotSetOverviewSectionBeats);
     connect(overviewStereoCheckBox,
             &QCheckBox::toggled,
             this,
@@ -475,6 +492,16 @@ void DlgPrefWaveform::slotUpdate() {
         pControl->forceSet(drawOverviewMinuteMarkers);
     }
 
+    int overviewSectionBeats = m_pConfig->getValue(
+            ConfigKey(kWaveformGroup, QStringLiteral("overview_section_beats")), 1);
+    overviewSectionBeatsComboBox->setCurrentIndex(overviewSectionBeats);
+    if (m_pOverviewSectionBeatsControl) {
+        m_pOverviewSectionBeatsControl->forceSet(overviewSectionBeats);
+    } else if (auto* pControl = ControlObject::getControl(
+                       ConfigKey(kWaveformGroup, QStringLiteral("overview_section_beats")))) {
+        pControl->forceSet(overviewSectionBeats);
+    }
+
     WaveformSettings waveformSettings(m_pConfig);
     enableWaveformCaching->setChecked(waveformSettings.waveformCachingEnabled());
     enableWaveformGenerationWithAnalysis->setChecked(
@@ -531,6 +558,9 @@ void DlgPrefWaveform::slotResetToDefaults() {
 
     // Show minute markers.
     overviewMinuteMarkersCheckBox->setChecked(true);
+
+    // Show beat count labels.
+    overviewSectionBeatsComboBox->setCurrentIndex(1);
 
     // Use "Global" waveform gain + ReplayGain if enabled
     overview_scale_allReplayGain->setChecked(!WaveformWidgetFactory::isOverviewNormalizedDefault());
@@ -852,6 +882,19 @@ void DlgPrefWaveform::slotSetOverviewMinuteMarkers(bool draw) {
     } else if (auto* pControl = ControlObject::getControl(
                        ConfigKey(kWaveformGroup, QStringLiteral("draw_overview_minute_markers")))) {
         pControl->forceSet(draw);
+    }
+    notifyQmlWaveformSettingsChanged();
+}
+
+void DlgPrefWaveform::slotSetOverviewSectionBeats(int index) {
+    m_pConfig->setValue(ConfigKey(kWaveformGroup,
+                                QStringLiteral("overview_section_beats")),
+            index);
+    if (m_pOverviewSectionBeatsControl) {
+        m_pOverviewSectionBeatsControl->forceSet(index);
+    } else if (auto* pControl = ControlObject::getControl(
+                       ConfigKey(kWaveformGroup, QStringLiteral("overview_section_beats")))) {
+        pControl->forceSet(index);
     }
     notifyQmlWaveformSettingsChanged();
 }
