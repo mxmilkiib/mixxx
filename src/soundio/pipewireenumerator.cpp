@@ -1,6 +1,7 @@
 #include "soundio/pipewireenumerator.h"
 
 #include <pipewire/pipewire.h>
+#include <chrono>
 #include <qendian.h>
 #include <qlogging.h>
 #include <qobject.h>
@@ -741,7 +742,20 @@ void PipewireEnumerator::callback(const spa_io_position* pos) {
         m_pSoundManager->pushInputBuffer(input, framesPerBuffer);
     }
 
-    m_pSoundManager->onDeviceOutputCallback(framesPerBuffer);
+    {
+        // Best-effort equivalent of SoundDevicePortAudio's filtered host time:
+        // callback entry in the steady clock domain plus the measured
+        // output delay until the audio reaches the DAC.
+        const auto hostTimeNow = std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now().time_since_epoch());
+        const double callbackEntryToDacSecs =
+                static_cast<double>(pos->clock.delay) / pos->clock.rate.denom;
+        const auto absTimeWhenPrevOutputBufferReachesDac = hostTimeNow +
+                std::chrono::duration_cast<std::chrono::microseconds>(
+                        std::chrono::duration<double>(callbackEntryToDacSecs));
+        m_pSoundManager->onDeviceOutputCallback(
+                framesPerBuffer, absTimeWhenPrevOutputBufferReachesDac);
+    }
 
     for (const auto& [output, ports] : m_outputs) {
         if (!ports.active.load()) {
