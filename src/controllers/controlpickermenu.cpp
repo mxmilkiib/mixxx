@@ -586,6 +586,10 @@ ControlPickerMenu::ControlPickerMenu(QWidget* pParent)
             tr("Create hotcues at -256, -192, -128, -64, -32 and -16 beats, "
                "the current position, and +128 beats"),
             pHotcueMainMenu);
+    addDeckControl("hotcue_clear_all",
+            tr("Clear all hotcues"),
+            tr("Clear all hotcues"),
+            pHotcueMainMenu);
 
     const QString hotcueActivateTitle = tr("Hotcue %1");
     const QString hotcueClearTitle = tr("Clear Hotcue %1");

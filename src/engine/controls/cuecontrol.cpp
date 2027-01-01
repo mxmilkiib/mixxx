@@ -317,6 +317,8 @@ void CueControl::createControls() {
             ConfigKey(m_group, "hotcue_focus_color_next"));
     m_pHotcueCreateLeadupDrop = std::make_unique<ControlPushButton>(
             ConfigKey(m_group, "hotcue_create_leadup_drop"));
+    m_pHotcueClearAll = std::make_unique<ControlPushButton>(
+            ConfigKey(m_group, "hotcue_clear_all"));
 
     // Create hotcue controls
     for (int i = 0; i < kMaxNumberOfHotcues; ++i) {
@@ -455,6 +457,11 @@ void CueControl::connectControls() {
             this,
             &CueControl::hotcueCreateLeadupDrop,
             Qt::DirectConnection);
+    connect(m_pHotcueClearAll.get(),
+            &ControlObject::valueChanged,
+            this,
+            &CueControl::hotcueClearAll,
+            Qt::DirectConnection);
 
     // Hotcue controls
     for (const auto& pControl : std::as_const(m_hotcueControls)) {
@@ -548,6 +555,7 @@ void CueControl::disconnectControls() {
     disconnect(m_pHotcueFocusColorPrev.get(), nullptr, this, nullptr);
     disconnect(m_pHotcueFocusColorNext.get(), nullptr, this, nullptr);
     disconnect(m_pHotcueCreateLeadupDrop.get(), nullptr, this, nullptr);
+    disconnect(m_pHotcueClearAll.get(), nullptr, this, nullptr);
 
     for (const auto& pControl : std::as_const(m_hotcueControls)) {
         disconnect(pControl, nullptr, this, nullptr);
@@ -1471,6 +1479,32 @@ void CueControl::hotcueClear(HotcueControl* pControl, double value) {
     detachCue(pControl);
     m_pLoadedTrack->removeCue(pCue);
     setHotcueFocusIndex(Cue::kNoHotCue);
+}
+
+void CueControl::hotcueClearAll(double value) {
+    if (value <= 0) {
+        return;
+    }
+
+    auto lock = QMutexLocker(&m_trackMutex);
+    if (!m_pLoadedTrack) {
+        return;
+    }
+
+    bool clearedAnyCue = false;
+    for (const auto& pControl : std::as_const(m_hotcueControls)) {
+        CuePointer pCue = pControl->getCue();
+        if (!pCue) {
+            continue;
+        }
+        detachCue(pControl);
+        m_pLoadedTrack->removeCue(pCue);
+        clearedAnyCue = true;
+    }
+
+    if (clearedAnyCue) {
+        setHotcueFocusIndex(Cue::kNoHotCue);
+    }
 }
 
 void CueControl::hotcueSwap(HotcueControl* pControl, double v) {

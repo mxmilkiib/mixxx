@@ -529,6 +529,10 @@ void Tooltips::addStandardTooltips() {
             << tr("Existing hotcues near these positions are kept; "
                   "playback position is not changed.");
 
+    add("hotcue_clear_all")
+            << tr("Clear all hotcues")
+            << tr("Clear all hotcues in the loaded track.");
+
     add("show_spinny")
             << tr("Spinning Vinyl")
             << tr("Show/hide the spinning vinyl section.");

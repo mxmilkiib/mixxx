@@ -44,6 +44,7 @@ class HotcueControlTest : public BaseSignalPathTest {
         m_pHotcue2EndPosition = std::make_unique<ControlProxy>(m_sGroup1, "hotcue_2_endposition");
         m_pHotcueCreateLeadupDrop =
                 std::make_unique<ControlProxy>(m_sGroup1, "hotcue_create_leadup_drop");
+        m_pHotcueClearAll = std::make_unique<ControlProxy>(m_sGroup1, "hotcue_clear_all");
         m_pQuantizeEnabled = std::make_unique<ControlProxy>(m_sGroup1, "quantize");
     }
 
@@ -127,6 +128,7 @@ class HotcueControlTest : public BaseSignalPathTest {
     std::unique_ptr<ControlProxy> m_pHotcue2Position;
     std::unique_ptr<ControlProxy> m_pHotcue2EndPosition;
     std::unique_ptr<ControlProxy> m_pHotcueCreateLeadupDrop;
+    std::unique_ptr<ControlProxy> m_pHotcueClearAll;
     std::unique_ptr<ControlProxy> m_pQuantizeEnabled;
 };
 
@@ -1625,4 +1627,44 @@ TEST_F(HotcueControlTest, CreateLeadupDropHotcuesSkipsExistingPositions) {
     EXPECT_EQ(8, hotcueCount);
     EXPECT_FALSE(hasDropLabel);
     EXPECT_EQ(pExistingCue, pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex));
+}
+
+TEST_F(HotcueControlTest, ClearAllHotcues) {
+    TrackPointer pTrack = loadTestTrackWithBpm(120.0);
+    const auto color = mixxx::RgbColor(0xff0000);
+
+    const CuePointer pHotcue = pTrack->createAndAddCue(
+            mixxx::CueType::HotCue,
+            mixxx::kFirstHotCueIndex,
+            mixxx::audio::FramePos(1000),
+            mixxx::audio::kInvalidFramePos,
+            color);
+    const CuePointer pLoop = pTrack->createAndAddCue(
+            mixxx::CueType::Loop,
+            mixxx::kFirstHotCueIndex + 1,
+            mixxx::audio::FramePos(2000),
+            mixxx::audio::FramePos(3000),
+            color);
+    const CuePointer pIntro = pTrack->createAndAddCue(
+            mixxx::CueType::Intro,
+            Cue::kNoHotCue,
+            mixxx::audio::FramePos(4000),
+            mixxx::audio::FramePos(5000),
+            color);
+    ASSERT_TRUE(pHotcue);
+    ASSERT_TRUE(pLoop);
+    ASSERT_TRUE(pIntro);
+    ASSERT_TRUE(pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex));
+    ASSERT_TRUE(pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex + 1));
+    ASSERT_DOUBLE_EQ(static_cast<double>(HotcueControl::Status::Set), m_pHotcue1Status->get());
+    ASSERT_DOUBLE_EQ(static_cast<double>(HotcueControl::Status::Set), m_pHotcue2Status->get());
+
+    m_pHotcueClearAll->set(1);
+    m_pHotcueClearAll->set(0);
+
+    EXPECT_FALSE(pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex));
+    EXPECT_FALSE(pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex + 1));
+    EXPECT_DOUBLE_EQ(static_cast<double>(HotcueControl::Status::Empty), m_pHotcue1Status->get());
+    EXPECT_DOUBLE_EQ(static_cast<double>(HotcueControl::Status::Empty), m_pHotcue2Status->get());
+    EXPECT_EQ(pIntro, pTrack->findCueByType(mixxx::CueType::Intro));
 }
