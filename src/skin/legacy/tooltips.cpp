@@ -522,6 +522,17 @@ void Tooltips::addStandardTooltips() {
             << tr("Left click: shift 10 milliseconds later")
             << tr("Right click: shift 1 millisecond later");
 
+    add("hotcue_create_leadup_drop")
+            << tr("Create leadup/drop hotcues")
+            << tr("Create hotcues at -256, -192, -128, -64, -32 and -16 beats, "
+                  "the current position, and +128 beats.")
+            << tr("Existing hotcues near these positions are kept; "
+                  "playback position is not changed.");
+
+    add("hotcue_clear_all")
+            << tr("Clear all hotcues")
+            << tr("Clear all hotcues in the loaded track.");
+
     add("show_spinny")
             << tr("Spinning Vinyl")
             << tr("Show/hide the spinning vinyl section.");
