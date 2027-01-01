@@ -1,3 +1,5 @@
+#include <array>
+
 #include "engine/controls/cuecontrol.h"
 #include "test/signalpathtest.h"
 
@@ -40,6 +42,8 @@ class HotcueControlTest : public BaseSignalPathTest {
         m_pHotcue2Status = std::make_unique<ControlProxy>(m_sGroup1, "hotcue_2_status");
         m_pHotcue2Position = std::make_unique<ControlProxy>(m_sGroup1, "hotcue_2_position");
         m_pHotcue2EndPosition = std::make_unique<ControlProxy>(m_sGroup1, "hotcue_2_endposition");
+        m_pHotcueCreateLeadupDrop =
+                std::make_unique<ControlProxy>(m_sGroup1, "hotcue_create_leadup_drop");
         m_pQuantizeEnabled = std::make_unique<ControlProxy>(m_sGroup1, "quantize");
     }
 
@@ -122,6 +126,7 @@ class HotcueControlTest : public BaseSignalPathTest {
     std::unique_ptr<ControlProxy> m_pHotcue2Status;
     std::unique_ptr<ControlProxy> m_pHotcue2Position;
     std::unique_ptr<ControlProxy> m_pHotcue2EndPosition;
+    std::unique_ptr<ControlProxy> m_pHotcueCreateLeadupDrop;
     std::unique_ptr<ControlProxy> m_pQuantizeEnabled;
 };
 
@@ -1527,4 +1532,97 @@ TEST_F(HotcueControlTest, SavedLoopUseLoopInOutWhileActive) {
     EXPECT_DOUBLE_EQ(static_cast<double>(HotcueControl::Status::Active), m_pHotcue1Status->get());
     EXPECT_FRAMEPOS_EQ_CONTROL(mixxx::audio::kStartFramePos, m_pHotcue1Position);
     EXPECT_FRAMEPOS_EQ_CONTROL(loopEndPosition, m_pHotcue1EndPosition);
+}
+
+TEST_F(HotcueControlTest, CreateLeadupDropHotcues) {
+    TrackPointer pTrack = loadTestTrackWithBpm(1000.0);
+    const auto beatLengthFrames = getBeatLengthFrames(pTrack);
+    ASSERT_NE(0, beatLengthFrames);
+    const auto referencePosition = mixxx::audio::FramePos(260 * beatLengthFrames);
+
+    m_pQuantizeEnabled->set(0);
+    setCurrentFramePosition(referencePosition);
+    const auto positionBefore = currentFramePosition();
+
+    m_pHotcueCreateLeadupDrop->set(1);
+    m_pHotcueCreateLeadupDrop->set(0);
+
+    static constexpr std::array<double, 8> kBeatOffsets = {
+            -256.0, -192.0, -128.0, -64.0, -32.0, -16.0, 0.0, 128.0};
+    static constexpr std::array<const char*, 8> kLabels = {
+            "-256", "-192", "-128", "-64", "-32", "-16", "DROP", "+128"};
+    static constexpr std::array<mixxx::RgbColor::code_t, 8> kColors = {
+            0x006838, 0x006838, 0x006838, 0x006838,
+            0xff8000, 0xff8000, 0xc71136, 0x5c3f97};
+
+    for (std::size_t i = 0; i < kBeatOffsets.size(); ++i) {
+        const CuePointer pCue = pTrack->findHotcueByIndex(
+                mixxx::kFirstHotCueIndex + static_cast<int>(i));
+        ASSERT_TRUE(pCue);
+        EXPECT_EQ(mixxx::CueType::HotCue, pCue->getType());
+        const auto expectedPosition = referencePosition +
+                kBeatOffsets.at(i) * beatLengthFrames;
+        EXPECT_NEAR(expectedPosition.value(), pCue->getPosition().value(), 0.5);
+        EXPECT_EQ(QString::fromLatin1(kLabels.at(i)), pCue->getLabel());
+        EXPECT_EQ(mixxx::RgbColor(kColors.at(i)), pCue->getColor());
+    }
+    EXPECT_EQ(positionBefore, currentFramePosition());
+}
+
+TEST_F(HotcueControlTest, CreateLeadupDropHotcuesQuantizesToBeat) {
+    TrackPointer pTrack = loadTestTrackWithBpm(1000.0);
+    const auto beatLengthFrames = getBeatLengthFrames(pTrack);
+    ASSERT_NE(0, beatLengthFrames);
+    const auto referencePosition = mixxx::audio::FramePos(
+            260 * beatLengthFrames + beatLengthFrames / 4.0);
+
+    m_pQuantizeEnabled->set(1);
+    setCurrentFramePosition(referencePosition);
+
+    m_pHotcueCreateLeadupDrop->set(1);
+    m_pHotcueCreateLeadupDrop->set(0);
+
+    const CuePointer pFirstCue = pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex);
+    ASSERT_TRUE(pFirstCue);
+    EXPECT_NEAR((4 * beatLengthFrames), pFirstCue->getPosition().value(), 0.5);
+
+    const CuePointer pDropCue = pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex + 6);
+    ASSERT_TRUE(pDropCue);
+    EXPECT_EQ(QStringLiteral("DROP"), pDropCue->getLabel());
+    EXPECT_NEAR((260 * beatLengthFrames), pDropCue->getPosition().value(), 0.5);
+}
+
+TEST_F(HotcueControlTest, CreateLeadupDropHotcuesSkipsExistingPositions) {
+    TrackPointer pTrack = loadTestTrackWithBpm(1000.0);
+    const auto beatLengthFrames = getBeatLengthFrames(pTrack);
+    ASSERT_NE(0, beatLengthFrames);
+    const auto referencePosition = mixxx::audio::FramePos(260 * beatLengthFrames);
+
+    m_pQuantizeEnabled->set(0);
+    setCurrentFramePosition(referencePosition);
+
+    const CuePointer pExistingCue = pTrack->createAndAddCue(
+            mixxx::CueType::HotCue,
+            mixxx::kFirstHotCueIndex,
+            referencePosition,
+            mixxx::audio::kInvalidFramePos,
+            mixxx::RgbColor(0xff0000));
+    ASSERT_TRUE(pExistingCue);
+
+    m_pHotcueCreateLeadupDrop->set(1);
+    m_pHotcueCreateLeadupDrop->set(0);
+
+    int hotcueCount = 0;
+    bool hasDropLabel = false;
+    for (const auto& pCue : pTrack->getCuePoints()) {
+        if (pCue->getHotCue() == Cue::kNoHotCue) {
+            continue;
+        }
+        ++hotcueCount;
+        hasDropLabel = hasDropLabel || pCue->getLabel() == QStringLiteral("DROP");
+    }
+
+    EXPECT_EQ(8, hotcueCount);
+    EXPECT_FALSE(hasDropLabel);
+    EXPECT_EQ(pExistingCue, pTrack->findHotcueByIndex(mixxx::kFirstHotCueIndex));
 }

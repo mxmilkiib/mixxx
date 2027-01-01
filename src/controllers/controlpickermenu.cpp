@@ -581,6 +581,11 @@ ControlPickerMenu::ControlPickerMenu(QWidget* pParent)
             tr("Sort hotcues by position (remove offsets)"),
             tr("Sort hotcues by position (remove offsets)"),
             pHotcueMainMenu);
+    addDeckControl("hotcue_create_leadup_drop",
+            tr("Create leadup/drop hotcues"),
+            tr("Create hotcues at -256, -192, -128, -64, -32 and -16 beats, "
+               "the current position, and +128 beats"),
+            pHotcueMainMenu);
 
     const QString hotcueActivateTitle = tr("Hotcue %1");
     const QString hotcueClearTitle = tr("Clear Hotcue %1");

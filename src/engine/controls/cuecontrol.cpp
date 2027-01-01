@@ -1,5 +1,8 @@
 #include "engine/controls/cuecontrol.h"
 
+#include <array>
+#include <cmath>
+
 #include "control/controlindicator.h"
 #include "control/controlobject.h"
 #include "control/controlpushbutton.h"
@@ -18,6 +21,25 @@ namespace {
 
 /// This is the position of a fresh loaded tack without any seek
 constexpr int kNoHotCueNumber = 0;
+
+constexpr double kHotcueOverlapToleranceMillis = 100.0;
+
+struct LeadupDropHotcueStep {
+    double beatOffset;
+    mixxx::RgbColor color;
+    const char* label;
+};
+
+constexpr std::array<LeadupDropHotcueStep, 8> kLeadupDropHotcueSteps = {{
+        {-256.0, mixxx::RgbColor(0x006838), "-256"},
+        {-192.0, mixxx::RgbColor(0x006838), "-192"},
+        {-128.0, mixxx::RgbColor(0x006838), "-128"},
+        {-64.0, mixxx::RgbColor(0x006838), "-64"},
+        {-32.0, mixxx::RgbColor(0xff8000), "-32"},
+        {-16.0, mixxx::RgbColor(0xff8000), "-16"},
+        {0.0, mixxx::RgbColor(0xc71136), "DROP"},
+        {128.0, mixxx::RgbColor(0x5c3f97), "+128"},
+}};
 
 // Helper function to convert control values (i.e. doubles) into RgbColor
 // instances (or nullopt if value < 0). This happens by using the integer
@@ -293,6 +315,8 @@ void CueControl::createControls() {
             ConfigKey(m_group, "hotcue_focus_color_prev"));
     m_pHotcueFocusColorNext = std::make_unique<ControlPushButton>(
             ConfigKey(m_group, "hotcue_focus_color_next"));
+    m_pHotcueCreateLeadupDrop = std::make_unique<ControlPushButton>(
+            ConfigKey(m_group, "hotcue_create_leadup_drop"));
 
     // Create hotcue controls
     for (int i = 0; i < kMaxNumberOfHotcues; ++i) {
@@ -426,6 +450,11 @@ void CueControl::connectControls() {
             this,
             &CueControl::hotcueFocusColorNext,
             Qt::DirectConnection);
+    connect(m_pHotcueCreateLeadupDrop.get(),
+            &ControlObject::valueChanged,
+            this,
+            &CueControl::hotcueCreateLeadupDrop,
+            Qt::DirectConnection);
 
     // Hotcue controls
     for (const auto& pControl : std::as_const(m_hotcueControls)) {
@@ -518,6 +547,7 @@ void CueControl::disconnectControls() {
 
     disconnect(m_pHotcueFocusColorPrev.get(), nullptr, this, nullptr);
     disconnect(m_pHotcueFocusColorNext.get(), nullptr, this, nullptr);
+    disconnect(m_pHotcueCreateLeadupDrop.get(), nullptr, this, nullptr);
 
     for (const auto& pControl : std::as_const(m_hotcueControls)) {
         disconnect(pControl, nullptr, this, nullptr);
@@ -946,6 +976,97 @@ mixxx::RgbColor CueControl::colorFromConfig(const ConfigKey& configKey) {
     }
     return hotcueColorPalette.at(colorIndex);
 };
+
+void CueControl::hotcueCreateLeadupDrop(double value) {
+    if (value <= 0) {
+        return;
+    }
+
+    auto lock = QMutexLocker(&m_trackMutex);
+    if (!m_pLoadedTrack) {
+        return;
+    }
+
+    const mixxx::BeatsPointer pBeats = m_pLoadedTrack->getBeats();
+    if (!pBeats) {
+        return;
+    }
+
+    const FrameInfo info = frameInfo();
+    if (!info.currentPosition.isValid() || !info.trackEndPosition.isValid() ||
+            !info.sampleRate.isValid()) {
+        return;
+    }
+
+    const auto referencePosition = info.currentPosition;
+    const auto trackEndPosition = info.trackEndPosition;
+    if (referencePosition < mixxx::audio::kStartFramePos ||
+            referencePosition >= trackEndPosition) {
+        return;
+    }
+
+    const double overlapToleranceFrames = info.sampleRate.toDouble() *
+            kHotcueOverlapToleranceMillis / 1000.0;
+
+    QList<mixxx::audio::FramePos> cuePositions;
+    for (const auto& pControl : std::as_const(m_hotcueControls)) {
+        if (!pControl->getCue()) {
+            continue;
+        }
+        const auto position = pControl->getPosition();
+        if (position.isValid()) {
+            cuePositions.append(position);
+        }
+    }
+
+    for (const auto& step : kLeadupDropHotcueSteps) {
+        auto position = pBeats->findNBeatsFromPosition(referencePosition, step.beatOffset);
+        if (!position.isValid() || position < mixxx::audio::kStartFramePos ||
+                position >= trackEndPosition) {
+            continue;
+        }
+
+        position = quantizeCuePoint(position);
+        if (!position.isValid() || position < mixxx::audio::kStartFramePos ||
+                position >= trackEndPosition) {
+            continue;
+        }
+
+        bool overlapsExistingCue = false;
+        for (const auto& cuePosition : std::as_const(cuePositions)) {
+            if (std::abs(cuePosition - position) <= overlapToleranceFrames) {
+                overlapsExistingCue = true;
+                break;
+            }
+        }
+        if (overlapsExistingCue) {
+            continue;
+        }
+
+        HotcueControl* pFreeControl = nullptr;
+        for (const auto& pControl : std::as_const(m_hotcueControls)) {
+            if (!pControl->getCue()) {
+                pFreeControl = pControl;
+                break;
+            }
+        }
+        if (!pFreeControl) {
+            return;
+        }
+
+        CuePointer pCue = m_pLoadedTrack->createAndAddCue(
+                mixxx::CueType::HotCue,
+                pFreeControl->getHotcueIndex(),
+                position,
+                mixxx::audio::kInvalidFramePos,
+                step.color);
+        if (!pCue) {
+            continue;
+        }
+        pCue->setLabel(QString::fromLatin1(step.label));
+        cuePositions.append(position);
+    }
+}
 
 void CueControl::hotcueSet(HotcueControl* pControl, double value, HotcueSetMode mode) {
     // qDebug() << "CueControl::hotcueSet" << value;
