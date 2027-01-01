@@ -8,6 +8,8 @@
 #include <QPainter>
 #include <QPen>
 #include <QVBoxLayout>
+#include <algorithm>
+#include <cmath>
 
 #include "analyzer/analyzerprogress.h"
 #include "control/controlproxy.h"
@@ -31,6 +33,38 @@ namespace {
 // Horizontal and vertical margin around the widget where we accept play pos dragging.
 constexpr int kDragOutsideLimitX = 100;
 constexpr int kDragOutsideLimitY = 50;
+
+/// Returns the position of framePos expressed as a fractional beat index
+/// relative to the beat itBase points at, linearly interpolated between the
+/// two adjacent beats. Handles non-constant tempo (BeatMap) correctly
+/// because the interpolation uses the local beat length.
+double fractionalBeatPosition(
+        const mixxx::BeatsPointer& pBeats,
+        mixxx::audio::FramePos framePos,
+        const mixxx::Beats::ConstIterator& itBase) {
+    const auto it = pBeats->iteratorFrom(framePos);
+    const int beatIndex = static_cast<int>(it - itBase);
+    if (*it == framePos) {
+        return static_cast<double>(beatIndex);
+    }
+    const auto itPrev = std::prev(it);
+    const double beatLengthFrames = *it - *itPrev;
+    const double fraction = (framePos - *itPrev) / beatLengthFrames;
+    return (beatIndex - 1) + fraction;
+}
+
+/// True for hotcue and intro/outro marks, the positions of which delimit
+/// the sections the beat count labels are drawn for.
+bool isSectionBoundaryMark(const WaveformMarkPointer& pMark) {
+    if (pMark->getHotCue() != Cue::kNoHotCue) {
+        return true;
+    }
+    const QString item = pMark->getItem();
+    return item == QStringLiteral("intro_start_position") ||
+            item == QStringLiteral("intro_end_position") ||
+            item == QStringLiteral("outro_start_position") ||
+            item == QStringLiteral("outro_end_position");
+}
 } // anonymous namespace
 
 // for mixxx::OverviewType
@@ -77,7 +111,9 @@ WOverview::WOverview(
                   QStringLiteral("track_samples")),
           m_playpositionControl(
                   m_group,
-                  QStringLiteral("playposition")) {
+                  QStringLiteral("playposition")),
+          m_sectionBeatsMode(0),
+          m_sectionBeatLabelsDirty(true) {
     m_endOfTrackControl = make_parented<ControlProxy>(
             m_group, QStringLiteral("end_of_track"), this, ControlFlag::NoAssertIfMissing);
     m_endOfTrackControl->connectValueChanged(this, &WOverview::onEndOfTrackChange);
@@ -111,6 +147,13 @@ WOverview::WOverview(
             this);
     m_pMinuteMarkersControl->connectValueChanged(this, &WOverview::slotMinuteMarkersChanged);
     slotMinuteMarkersChanged(static_cast<bool>(m_pMinuteMarkersControl->get()));
+
+    m_pSectionBeatsControl = make_parented<ControlProxy>(
+            QStringLiteral("[Waveform]"),
+            QStringLiteral("overview_section_beats"),
+            this);
+    m_pSectionBeatsControl->connectValueChanged(this, &WOverview::slotSectionBeatsChanged);
+    slotSectionBeatsChanged(m_pSectionBeatsControl->get());
 
     // Update immediately when the normalize option or the visual gain have been
     // changed in the preferences.
@@ -375,6 +418,7 @@ void WOverview::slotTrackLoaded([[maybe_unused]] TrackPointer pTrack) {
     if (m_pCurrentTrack) {
         updateCues(m_pCurrentTrack->getCuePoints());
     }
+    m_sectionBeatLabelsDirty = true;
     update();
 }
 
@@ -390,6 +434,10 @@ void WOverview::slotLoadingTrack(TrackPointer pNewTrack, [[maybe_unused]] TrackP
                 &Track::cuesUpdated,
                 this,
                 &WOverview::receiveCuesUpdated);
+        disconnect(m_pCurrentTrack.get(),
+                &Track::beatsUpdated,
+                this,
+                &WOverview::receiveBeatsUpdated);
     }
 
     m_waveformSourceImage = QImage();
@@ -420,10 +468,16 @@ void WOverview::slotLoadingTrack(TrackPointer pNewTrack, [[maybe_unused]] TrackP
                 this,
                 &WOverview::receiveCuesUpdated,
                 Qt::QueuedConnection);
+        connect(pNewTrack.get(),
+                &Track::beatsUpdated,
+                this,
+                &WOverview::receiveBeatsUpdated,
+                Qt::QueuedConnection);
     } else {
         m_pCurrentTrack.reset();
         m_pWaveform.clear();
     }
+    m_sectionBeatLabelsDirty = true;
     update();
 }
 
@@ -437,6 +491,7 @@ void WOverview::onMarkChanged(double) {
     //qDebug() << "WOverview::onMarkChanged()" << v;
     if (m_pCurrentTrack) {
         updateCues(m_pCurrentTrack->getCuePoints());
+        m_sectionBeatLabelsDirty = true;
         update();
     }
 }
@@ -496,6 +551,16 @@ void WOverview::slotMinuteMarkersChanged(bool /*unused*/) {
     update();
 }
 
+void WOverview::slotSectionBeatsChanged(double v) {
+    const int mode = static_cast<int>(v);
+    if (mode == m_sectionBeatsMode) {
+        return;
+    }
+    m_sectionBeatsMode = mode;
+    m_sectionBeatLabelsDirty = true;
+    update();
+}
+
 void WOverview::slotScalingChanged() {
     update();
 }
@@ -538,6 +603,11 @@ void WOverview::updateCues(const QList<CuePointer> &loadedCues) {
 // due to the incompatible signatures. This is a "wrapper" workaround
 void WOverview::receiveCuesUpdated() {
     onMarkChanged(0);
+}
+
+void WOverview::receiveBeatsUpdated() {
+    m_sectionBeatLabelsDirty = true;
+    update();
 }
 
 void WOverview::mouseMoveEvent(QMouseEvent* e) {
@@ -747,6 +817,7 @@ void WOverview::paintEvent(QPaintEvent*) {
             drawPickupPosition(&painter);
             drawTimeRuler(&painter);
             drawMarkLabels(&painter, offset, gain);
+            drawSectionBeatLabels(&painter);
         }
     }
 
@@ -1443,6 +1514,164 @@ void WOverview::drawMarkLabels(QPainter* pPainter, const float offset, const flo
     }
 }
 
+void WOverview::rebuildSectionBeatLabels() {
+    m_sectionBeatLabels.clear();
+    m_sectionBeatLabelsDirty = false;
+
+    if (m_sectionBeatsMode == 0 || !m_trackLoaded || !m_pCurrentTrack) {
+        return;
+    }
+    const mixxx::BeatsPointer pBeats = m_pCurrentTrack->getBeats();
+    if (!pBeats) {
+        return;
+    }
+    const double trackSamples = getTrackSamples();
+    if (trackSamples <= 0) {
+        return;
+    }
+
+    // Collect the positions delimiting the sections: the track start and end
+    // plus every visible hotcue and intro/outro marker position. m_marks is
+    // iterated in waveform order, but the endpoints need merging in and
+    // positions may coincide, so sort the lot. Zero-width sections resulting
+    // from coincident positions are dropped by the width check below.
+    std::vector<double> boundaries;
+    boundaries.push_back(0.0);
+    for (const auto& pMark : std::as_const(m_marks)) {
+        if (!isSectionBoundaryMark(pMark)) {
+            continue;
+        }
+        const double samplePosition = pMark->getSamplePosition();
+        if (samplePosition != Cue::kNoPosition &&
+                samplePosition > 0.0 &&
+                samplePosition < trackSamples) {
+            boundaries.push_back(samplePosition);
+        }
+    }
+    boundaries.push_back(trackSamples);
+    std::sort(boundaries.begin(), boundaries.end());
+
+    const auto itBase = pBeats->iteratorFrom(mixxx::audio::FramePos(0));
+    std::vector<double> beatPositions;
+    beatPositions.reserve(boundaries.size());
+    for (const double samplePosition : boundaries) {
+        beatPositions.push_back(fractionalBeatPosition(pBeats,
+                mixxx::audio::FramePos::fromEngineSamplePos(samplePosition),
+                itBase));
+    }
+
+    const auto gain = static_cast<double>(length() - 2) / trackSamples;
+    constexpr double offset = 1.0;
+
+    QFont markerFont(font());
+    markerFont.setPixelSize(static_cast<int>(m_iLabelFontSize * m_scaleFactor));
+    const QFontMetricsF fontMetrics(markerFont);
+
+    const double lineHeight = fontMetrics.height();
+
+    for (size_t i = 0; i + 1 < boundaries.size(); ++i) {
+        const double beats = beatPositions[i + 1] - beatPositions[i];
+
+        // Round to one decimal, but show plain integers for whole sections.
+        const int tenths = static_cast<int>(std::lround(beats * 10));
+        QString beatsText;
+        if (tenths % 10 == 0) {
+            beatsText = QString::number(tenths / 10);
+        } else {
+            beatsText = QString::number(tenths / 10.0, 'f', 1);
+        }
+
+        // Mixxx has no time signature concept, so a bar is four beats.
+        QString barsText;
+        if (m_sectionBeatsMode == 2) {
+            const int barTenths = static_cast<int>(std::lround(beats * 10 / 4));
+            if (barTenths % 10 == 0) {
+                barsText = QString::number(barTenths / 10);
+            } else {
+                barsText = QString::number(barTenths / 10.0, 'f', 1);
+            }
+        }
+
+        const double startPos = offset + boundaries[i] * gain;
+        const double endPos = offset + boundaries[i + 1] * gain;
+        const double center = (startPos + endPos) / 2.0;
+
+        const double beatsWidth = fontMetrics.horizontalAdvance(beatsText);
+        const double barsWidth = barsText.isEmpty()
+                ? 0.0
+                : fontMetrics.horizontalAdvance(barsText);
+
+        // Suppress the label if it does not fit into the section. Along the
+        // waveform axis the constraint is the text width in horizontal
+        // orientation and the height of the line stack in vertical
+        // orientation.
+        constexpr double margin = 4.0;
+        double required;
+        if (m_orientation == Qt::Horizontal) {
+            required = std::max(beatsWidth, barsWidth) + margin;
+        } else {
+            required = (barsText.isEmpty() ? 1 : 2) * lineHeight + margin;
+        }
+        if (endPos - startPos < required) {
+            continue;
+        }
+
+        const auto prerenderLabel = [&](const QString& text,
+                                            double textWidth,
+                                            double bottom) {
+            QPointF bottomLeft;
+            if (m_orientation == Qt::Horizontal) {
+                bottomLeft = QPointF(center - textWidth / 2.0, bottom);
+            } else {
+                bottomLeft = QPointF((width() - textWidth) / 2.0, bottom);
+            }
+            WaveformMarkLabel label;
+            label.prerender(bottomLeft,
+                    QPixmap(),
+                    text,
+                    markerFont,
+                    m_labelTextColor,
+                    m_labelBackgroundColor,
+                    width(),
+                    devicePixelRatioF());
+            m_sectionBeatLabels.push_back(label);
+        };
+
+        if (barsText.isEmpty()) {
+            // One line centered in the section.
+            double bottom;
+            if (m_orientation == Qt::Horizontal) {
+                bottom = (height() + lineHeight) / 2.0;
+            } else {
+                bottom = center + lineHeight / 2.0;
+            }
+            prerenderLabel(beatsText, beatsWidth, bottom);
+        } else {
+            // Bars over beats, the pair centered in the section.
+            double barsBottom;
+            double beatsBottom;
+            if (m_orientation == Qt::Horizontal) {
+                barsBottom = height() / 2.0;
+                beatsBottom = height() / 2.0 + lineHeight;
+            } else {
+                barsBottom = center;
+                beatsBottom = center + lineHeight;
+            }
+            prerenderLabel(barsText, barsWidth, barsBottom);
+            prerenderLabel(beatsText, beatsWidth, beatsBottom);
+        }
+    }
+}
+
+void WOverview::drawSectionBeatLabels(QPainter* pPainter) {
+    if (m_sectionBeatLabelsDirty) {
+        rebuildSectionBeatLabels();
+    }
+    for (auto& label : m_sectionBeatLabels) {
+        label.draw(pPainter);
+    }
+}
+
 void WOverview::drawPassthroughOverlay(QPainter* pPainter) {
     if (!m_waveformSourceImage.isNull() && m_passthroughOverlayColor.alpha() > 0) {
         // Overlay the entire overview-waveform with a skin defined color
@@ -1593,6 +1822,7 @@ void WOverview::resizeEvent(QResizeEvent*) {
 
     m_waveformImageScaled = QImage();
     m_diffGain = 0;
+    m_sectionBeatLabelsDirty = true;
     Init();
 }
 
