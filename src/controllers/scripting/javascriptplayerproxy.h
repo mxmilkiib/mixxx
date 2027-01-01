@@ -41,6 +41,9 @@ class JavascriptPlayerProxy : public QObject {
     QString getTrackTotal() const;
     QString getKeyText() const;
 
+    Q_INVOKABLE QString hotcueLabel(int hotcueNumber) const;
+    Q_INVOKABLE bool setHotcueLabel(int hotcueNumber, const QString& label);
+
   public slots:
     void slotTrackLoaded(TrackPointer pTrack);
     void slotLoadingTrack(TrackPointer pNewTrack, TrackPointer pOldTrack);
