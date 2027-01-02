@@ -240,6 +240,8 @@ class CueControl : public EngineControl {
     void hotcueActivatePreview(HotcueControl* pControl, double v);
     void updateCurrentlyPreviewingIndex(int hotcueIndex);
     void hotcueClear(HotcueControl* pControl, double v);
+    void hotcueClearAll(double v);
+    void hotcueCreateLeadupDrop(double v);
     void hotcueSwap(HotcueControl* pHotcue, double v);
     void hotcuePositionChanged(HotcueControl* pControl, double newPosition);
     void hotcueEndPositionChanged(HotcueControl* pControl, double newEndPosition);
@@ -374,6 +376,8 @@ class CueControl : public EngineControl {
     std::unique_ptr<ControlObject> m_pHotcueFocus;
     std::unique_ptr<ControlPushButton> m_pHotcueFocusColorNext;
     std::unique_ptr<ControlPushButton> m_pHotcueFocusColorPrev;
+    std::unique_ptr<ControlPushButton> m_pHotcueCreateLeadupDrop;
+    std::unique_ptr<ControlPushButton> m_pHotcueClearAll;
 
     parented_ptr<ControlProxy> m_pPassthrough;
 
