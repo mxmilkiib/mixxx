@@ -2580,16 +2580,20 @@ void LegacySkinParser::setupConnections(const QDomNode& node, WBaseWidget* pWidg
                     }
                     break;
                 case Qt::RightButton:
-                    pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Right);
+                    pWidget->addConnection(std::move(pConnection),
+                            WBaseWidget::ConnectionSide::Right);
                     break;
                 case Qt::MiddleButton:
-                    pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Middle);
+                    pWidget->addConnection(std::move(pConnection),
+                            WBaseWidget::ConnectionSide::Middle);
                     break;
                 case Qt::BackButton:
-                    pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Back);
+                    pWidget->addConnection(std::move(pConnection),
+                            WBaseWidget::ConnectionSide::Back);
                     break;
                 case Qt::ForwardButton:
-                    pWidget->addConnection(std::move(pConnection), WBaseWidget::ConnectionSide::Forward);
+                    pWidget->addConnection(std::move(pConnection),
+                            WBaseWidget::ConnectionSide::Forward);
                     break;
                 default:
                     // can't happen. Nothing else is returned by parseButtonState();
