@@ -3,6 +3,7 @@
 #include <QStyleOption>
 #include <QStylePainter>
 #include <QTransform>
+#include <cmath>
 
 #include "moc_wknobcomposed.cpp"
 #include "widget/wskincolor.h"
@@ -20,6 +21,7 @@ WKnobComposed::WKnobComposed(QWidget* pParent)
           m_dArcBgThickness(0),
           m_arcUnipolar(true),
           m_arcReversed(false),
+          m_bRelative(false),
           m_arcPenCap(Qt::FlatCap) {
 }
 
@@ -51,6 +53,12 @@ void WKnobComposed::setup(const QDomNode& node, const SkinContext& context) {
     context.hasNodeSelectDouble(node, "KnobCenterXOffset", &m_dKnobCenterXOffset);
     context.hasNodeSelectDouble(node, "KnobCenterYOffset", &m_dKnobCenterYOffset);
     context.hasNodeSelectDouble(node, "ArcRadius", &m_dArcRadius);
+
+    m_bRelative = context.selectBool(node, "Relative", false);
+    m_handler.setRelative(m_bRelative);
+    if (m_bRelative) {
+        m_dCurrentAngle = -90.0;
+    }
 
     if (m_dArcRadius > 0.0) {
         context.hasNodeSelectDouble(node, "ArcThickness", &m_dArcThickness);
@@ -102,6 +110,10 @@ void WKnobComposed::setPixmapKnob(const PixmapSource& source,
 }
 
 void WKnobComposed::onConnectedControlChanged(double dParameter, double) {
+    if (m_bRelative) {
+        return;
+    }
+
     // dParameter is in the range [0, 1].
     double angle = std::lerp(m_dMinAngle, m_dMaxAngle, dParameter);
 
@@ -146,7 +158,7 @@ void WKnobComposed::paintEvent(QPaintEvent*) {
         m_pPixmapBack->draw(rect(), &p, m_pPixmapBack->rect());
     }
 
-    if ((m_pKnob && !m_pKnob->isNull()) || m_dArcRadius > 0.1) {
+    if (!m_bRelative && ((m_pKnob && !m_pKnob->isNull()) || m_dArcRadius > 0.1)) {
         // We update m_dCurrentAngle since onConnectedControlChanged uses it for
         // no-op detection.
         m_dCurrentAngle = std::lerp(m_dMinAngle, m_dMaxAngle, getControlParameterDisplay());
@@ -241,6 +253,13 @@ void WKnobComposed::wheelEvent(QWheelEvent* e) {
 
 void WKnobComposed::leaveEvent(QEvent* e) {
     m_handler.leaveEvent(this, e);
+}
+
+void WKnobComposed::relativeInput(int ticks) {
+    constexpr double degreesPerTick = 6.0;
+    m_dCurrentAngle = std::fmod(m_dCurrentAngle + ticks * degreesPerTick, 360.0);
+    setControlParameter(static_cast<double>(ticks));
+    inputActivity();
 }
 
 void WKnobComposed::inputActivity() {
