@@ -20,6 +20,7 @@ class WEffectPushButton : public WPushButton {
   protected:
     void mousePressEvent(QMouseEvent* e) override;
     void mouseReleaseEvent(QMouseEvent* e) override;
+    void contextMenuEvent(QContextMenuEvent* e) override;
 
   private slots:
     void parameterUpdated();

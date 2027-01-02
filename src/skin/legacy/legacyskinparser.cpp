@@ -1269,6 +1269,7 @@ QWidget* LegacySkinParser::parseTrackWidgetGroup(const QDomElement& node) {
     pGroup->setup(node, *m_pContext);
     pGroup->Init();
     parseChildren(node, pGroup);
+    pGroup->installTrackMenuEventFilter();
 
     connect(pPlayer,
             &BaseTrackPlayer::newTrackLoaded,

@@ -1,6 +1,7 @@
 #include "widget/weffectpushbutton.h"
 
 #include <QActionGroup>
+#include <QContextMenuEvent>
 #include <QMenu>
 #include <QMouseEvent>
 
@@ -71,6 +72,14 @@ void WEffectPushButton::mouseReleaseEvent(QMouseEvent* e) {
     // The release handler may have set the left value.
     // Check the corresponding QAction.
     setCheckedActionByValue(getControlParameterLeft());
+}
+
+void WEffectPushButton::contextMenuEvent(QContextMenuEvent* e) {
+    if (menuIsCreated() && !m_pButtonMenu->actions().isEmpty()) {
+        e->accept();
+        return;
+    }
+    e->ignore();
 }
 
 QMenu* WEffectPushButton::getMenu() {

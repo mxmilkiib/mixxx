@@ -19,6 +19,7 @@ class WTrackWidgetGroup : public WWidgetGroup, public TrackDropTarget {
             bool isMainDeck);
     ~WTrackWidgetGroup() override;
     void setup(const QDomNode& node, const SkinContext& context) override;
+    void installTrackMenuEventFilter();
 
   signals:
     void trackDropped(const QString& fileName, const QString& group) override;
@@ -40,10 +41,14 @@ class WTrackWidgetGroup : public WWidgetGroup, public TrackDropTarget {
     void dropEvent(QDropEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
     void updateColor();
 
     void ensureTrackMenuIsCreated();
+    void showTrackMenu(const QPoint& globalPos);
+    void installTrackMenuEventFilterRecursive(QWidget* widget);
+    void removeTrackMenuEventFilterRecursive(QWidget* widget);
 
     const QString m_group;
     const UserSettingsPointer m_pConfig;
@@ -52,6 +57,7 @@ class WTrackWidgetGroup : public WWidgetGroup, public TrackDropTarget {
     QColor m_trackColor;
     int m_trackColorAlpha;
     const bool m_isMainDeck;
+    bool m_showTrackMenuOnRightClick;
 
     parented_ptr<WTrackMenu> m_pTrackMenu;
 };

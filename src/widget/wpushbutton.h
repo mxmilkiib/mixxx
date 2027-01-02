@@ -38,6 +38,16 @@ class WPushButton : public WWidget {
         return m_bHovered;
     }
 
+    // Whether right-click is a live input method on this button: either a
+    // control connection is bound to the right button, or this is a
+    // power-window button, which uses right-click while held to latch the
+    // press even without an explicit right connection.
+    bool expectsRightClickInput() const {
+        return hasRightConnections() ||
+                (m_leftButtonMode == mixxx::control::ButtonMode::PowerWindow &&
+                        m_iNoStates == 2);
+    }
+
     // The displayValue property is used to restyle the pushbutton with CSS.
     // The declaration #MyButton[displayValue="0"] { } will define the style
     // when the widget is in state 0.  This allows for effects like reversing
