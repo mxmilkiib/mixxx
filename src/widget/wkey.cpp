@@ -124,7 +124,7 @@ void WKey::paintEvent(QPaintEvent* event) {
             width() - rectWidth);
 
     painter.drawText(rectWidth,
-            contRect.top(),
+            contRect.top() + 1,
             contRect.width() - rectWidth,
             contRect.height(),
             Qt::AlignCenter,
