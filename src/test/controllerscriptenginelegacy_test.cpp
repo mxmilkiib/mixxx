@@ -149,6 +149,7 @@ class ControllerScriptEngineLegacyTest : public ControllerScriptEngineLegacy,
 
     void TearDown() override {
         mixxx::Time::setTestMode(false);
+        KeyUtils::setNotation({});
 #ifdef MIXXX_USE_QML
         m_rootItems.clear();
 #endif
