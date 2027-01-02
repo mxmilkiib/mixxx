@@ -20,7 +20,11 @@ class WBaseWidget {
     enum class ConnectionSide {
         None,
         Left,
-        Right
+        Right,
+        Middle,
+        Back,
+        Forward,
+        Wheel
     };
 
     virtual void Init();
@@ -78,6 +82,10 @@ class WBaseWidget {
     double getControlParameter() const;
     double getControlParameterLeft() const;
     double getControlParameterRight() const;
+    double getControlParameterMiddle() const;
+    double getControlParameterBack() const;
+    double getControlParameterForward() const;
+    double getControlParameterWheel() const;
     double getControlParameterDisplay() const;
 
     QString shortcutHints() const {
@@ -135,6 +143,13 @@ class WBaseWidget {
     void setControlParameterLeftUp(double v);
     void setControlParameterRightDown(double v);
     void setControlParameterRightUp(double v);
+    void setControlParameterMiddleDown(double v);
+    void setControlParameterMiddleUp(double v);
+    void setControlParameterBackDown(double v);
+    void setControlParameterBackUp(double v);
+    void setControlParameterForwardDown(double v);
+    void setControlParameterForwardUp(double v);
+    void setControlParameterWheel(double v);
 
     // Tooltip handling. We support "debug tooltips" which are basically a way
     // to expose debug information about widgets via the tooltip. To enable
@@ -147,6 +162,10 @@ class WBaseWidget {
     ControlParameterWidgetConnection* m_pDisplayConnection;
     std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_leftConnections;
     std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_rightConnections;
+    std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_middleConnections;
+    std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_backConnections;
+    std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_forwardConnections;
+    std::vector<std::unique_ptr<ControlParameterWidgetConnection>> m_wheelConnections;
 
     std::vector<std::unique_ptr<ControlWidgetPropertyConnection>> m_propertyConnections;
 

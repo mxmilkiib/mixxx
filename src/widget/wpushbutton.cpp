@@ -5,6 +5,7 @@
 #include <QPaintEvent>
 #include <QStyleOption>
 #include <QStylePainter>
+#include <QWheelEvent>
 #include <QtDebug>
 
 #include "control/controlbehavior.h"
@@ -376,6 +377,9 @@ void WPushButton::paintOnDevice(QPaintDevice* pd, int idx) {
 void WPushButton::mousePressEvent(QMouseEvent * e) {
     const bool leftClick = e->button() == Qt::LeftButton;
     const bool rightClick = e->button() == Qt::RightButton;
+    const bool middleClick = e->button() == Qt::MiddleButton;
+    const bool backClick = e->button() == Qt::BackButton;
+    const bool forwardClick = e->button() == Qt::ForwardButton;
 
     if (m_leftButtonMode == mixxx::control::ButtonMode::PowerWindow && m_iNoStates == 2) {
         if (leftClick) {
@@ -401,6 +405,21 @@ void WPushButton::mousePressEvent(QMouseEvent * e) {
             setControlParameterRightDown(1.0);
             restyleAndRepaint();
         }
+        return;
+    }
+
+    if (middleClick) {
+        setControlParameterMiddleDown(1.0);
+        return;
+    }
+
+    if (backClick) {
+        setControlParameterBackDown(1.0);
+        return;
+    }
+
+    if (forwardClick) {
+        setControlParameterForwardDown(1.0);
         return;
     }
 
@@ -469,6 +488,9 @@ void WPushButton::mouseReleaseEvent(QMouseEvent * e) {
     // WHotcueButton::release()
     const bool leftClick = e->button() == Qt::LeftButton;
     const bool rightClick = e->button() == Qt::RightButton;
+    const bool middleClick = e->button() == Qt::MiddleButton;
+    const bool backClick = e->button() == Qt::BackButton;
+    const bool forwardClick = e->button() == Qt::ForwardButton;
 
     if (m_pLongPressLatching) {
         m_pLongPressLatching->stop();
@@ -502,6 +524,21 @@ void WPushButton::mouseReleaseEvent(QMouseEvent * e) {
         return;
     }
 
+    if (middleClick) {
+        setControlParameterMiddleUp(0.0);
+        return;
+    }
+
+    if (backClick) {
+        setControlParameterBackUp(0.0);
+        return;
+    }
+
+    if (forwardClick) {
+        setControlParameterForwardUp(0.0);
+        return;
+    }
+
     if (leftClick) {
         m_bPressed = false;
         double emitValue = getControlParameterLeft();
@@ -522,6 +559,16 @@ void WPushButton::mouseReleaseEvent(QMouseEvent * e) {
         setControlParameterLeftUp(emitValue);
         restyleAndRepaint();
     }
+}
+
+void WPushButton::wheelEvent(QWheelEvent* e) {
+    if (m_wheelConnections.empty()) {
+        return;
+    }
+    // Emit 1.0 for scroll up, 0.0 for scroll down
+    const double value = e->angleDelta().y() > 0 ? 1.0 : 0.0;
+    setControlParameterWheel(value);
+    e->accept();
 }
 
 void WPushButton::fillDebugTooltip(QStringList* debug) {
