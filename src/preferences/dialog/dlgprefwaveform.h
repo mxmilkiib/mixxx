@@ -71,6 +71,7 @@ class DlgPrefWaveform : public DlgPreferencePage, public Ui::DlgPrefWaveformDlg 
     void slotSetOverviewStereoMode(bool mono);
     void slotSetOverviewMinuteMarkers(bool minuteMarkers);
     void slotSetOverviewLibraryMinuteMarkers(bool minuteMarkers);
+    void slotSetOverviewSectionBeats(int index);
     void slotSetOverviewScaling();
     void slotSetOverviewUniformTimeBase(bool uniform);
     void slotSetOverviewTimeBaseMinutes(double minutes);
@@ -93,6 +94,7 @@ class DlgPrefWaveform : public DlgPreferencePage, public Ui::DlgPrefWaveformDlg 
     std::unique_ptr<ControlObject> m_pOverviewStereoControl;
     std::unique_ptr<ControlObject> m_pOverviewUniformTimeBaseControl;
     std::unique_ptr<ControlObject> m_pOverviewTimeBaseMinutesControl;
+    std::unique_ptr<ControlObject> m_pOverviewSectionBeatsControl;
 
     UserSettingsPointer m_pConfig;
     std::shared_ptr<Library> m_pLibrary;
