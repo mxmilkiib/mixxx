@@ -3128,6 +3128,7 @@ if(BUILD_TESTING)
     src/test/itunesxmlimportertest.cpp
     src/test/keyfactorytest.cpp
     src/test/keyutilstest.cpp
+    src/test/knobeventhandler_test.cpp
     src/test/lcstest.cpp
     src/test/learningutilstest.cpp
     src/test/libraryscannertest.cpp
