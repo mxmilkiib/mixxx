@@ -36,6 +36,7 @@ class WKnobComposed : public WWidget {
 
   private:
     void inputActivity();
+    void relativeInput(int ticks);
     void clear();
     void setPixmapBackground(
             const PixmapSource& source,
@@ -62,6 +63,7 @@ class WKnobComposed : public WWidget {
     QColor m_arcBgColor;
     bool m_arcUnipolar;
     bool m_arcReversed;
+    bool m_bRelative;
     Qt::PenCapStyle m_arcPenCap;
     QRectF m_rect;
 
